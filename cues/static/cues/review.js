@@ -257,6 +257,10 @@ function drawMarks() {
     const mark = document.createElement('button');
     mark.type = 'button';
     mark.className = 'review-scrub__mark';
+    // In the writer's colour, like their name in the list.
+    if (item.dataset.tone) {
+      mark.classList.add(`tone-${item.dataset.tone}`);
+    }
     mark.classList.toggle(
       'is-resolved',
       item.classList.contains('is-resolved'),

@@ -237,17 +237,48 @@ class Comment:
         replies: Its replies, oldest first.
         until: Where the stretch it's about ends, or "" when it's about
             one frame or the whole version.
+        tone: Its writer's colour (app.css --tone-0 to --tone-7).
+        reply_tones: Each reply's writer's colour, in reply order.
     """
 
     comment: models.ReviewComment
     timecode: str
     replies: list[models.ReviewComment]
     until: str = ""
+    tone: int = 0
+    reply_tones: tuple[int, ...] = ()
+
+    @property
+    def toned_replies(self) -> list[tuple[models.ReviewComment, int]]:
+        """Each reply with its writer's colour."""
+        each = self.reply_tones or (0,) * len(self.replies)
+        return list(zip(self.replies, each, strict=True))
 
     @property
     def resolved(self) -> bool:
         """Whether the note has been dealt with."""
         return self.comment.resolved_at is not None
+
+
+TONES = 8
+
+
+def tones(cue: models.Cue) -> dict[str, int]:
+    """A colour for each person who has commented on a cue.
+
+    In the order they first wrote, on any version, so a person keeps
+    their colour from one version to the next. Names are matched
+    ignoring case; after eight people the colours repeat.
+    """
+    found: dict[str, int] = {}
+    names = (
+        models.ReviewComment.objects.filter(version__cue=cue)
+        .order_by("created_at", "pk")
+        .values_list("name", flat=True)
+    )
+    for name in names:
+        found.setdefault(name.casefold(), len(found) % TONES)
+    return found
 
 
 def comments(
@@ -273,12 +304,19 @@ def comments(
             return ""
         return timecode.format_timecode(min(base + frame, last), rate)
 
+    people = tones(version.cue)
+
+    def tone(comment: models.ReviewComment) -> int:
+        return people.get(comment.name.casefold(), 0)
+
     return [
         Comment(
             note,
             shown(note.frame),
             replies.get(note.pk, []),
             shown(note.end_frame),
+            tone(note),
+            tuple(tone(reply) for reply in replies.get(note.pk, [])),
         )
         for note in notes
     ]

@@ -92,7 +92,9 @@ someone signed in to ReelTime are marked **Team**, and only those are
 sure to be from who they say.
 
 Each timed comment is a speech bubble above the video's timeline,
-pointing at its frame. Clicking a comment's timecode, or its bubble, goes to that frame, or to the start of
+pointing at its frame. Each person has a colour, shared by their
+bubbles and their name in the list, and keeps it on every version of
+the cue. Clicking a comment's timecode, or its bubble, goes to that frame, or to the start of
 its stretch. While the video is inside a comment's stretch, that part
 of the timeline is coloured and the comment is lit in the list.
 

@@ -414,3 +414,39 @@ def test_a_file_link_that_cannot_be_parsed_is_not_linked(
     page = role_client(Role.EDITOR).get(panel_url(cue), headers=HX)
     assert page.status_code == 200
     assert b"Open the Bounce" not in page.content
+
+
+# Colours.
+
+
+def test_each_writer_keeps_a_colour_across_versions(
+    cue: models.Cue, link: models.ReviewLink
+) -> None:
+    first = cue.versions.get()
+    review.add_comment(first, name="Dana", body="Busy", frame=1, user=None)
+    note = review.add_comment(
+        first, name="Pat", body="Quiet", frame=2, user=None
+    )
+    review.add_comment(
+        first, name="dana", body="Agreed", frame=None, parent=note, user=None
+    )
+    page = guest().get(page_url(link)).content.decode()
+    assert 'class="review-comment tone-0"' in page
+    assert 'class="review-reply tone-0"' in page
+    second = factories.CueVersionFactory.create(cue=cue, label="v2")
+    review.add_comment(second, name="Sam", body="Better", frame=3, user=None)
+    review.add_comment(second, name="Pat", body="Yes", frame=4, user=None)
+    assert review.tones(cue) == {"dana": 0, "pat": 1, "sam": 2}
+    listed = review.comments(link, first)
+    assert [c.tone for c in listed] == [0, 1]
+    assert [tone for _, tone in listed[1].toned_replies] == [0]
+    assert [c.tone for c in review.comments(link, second)] == [2, 1]
+
+
+def test_colours_repeat_after_eight_writers(cue: models.Cue) -> None:
+    version = cue.versions.get()
+    for number in range(9):
+        review.add_comment(
+            version, name=f"P{number}", body="Hi", frame=number, user=None
+        )
+    assert review.tones(cue)["p8"] == 0

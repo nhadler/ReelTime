@@ -152,7 +152,11 @@ def test_a_guest_watches_and_comments(
     comment = models.ReviewComment.objects.get()
     assert (comment.frame, comment.name) == (11, "Dana Director")
     assert not comment.member
-    expect(page.locator(".review-scrub__mark")).to_have_count(1)
+    # The bubble and the name share the writer's colour.
+    expect(page.locator(".review-scrub__mark.tone-0")).to_have_count(1)
+    expect(listed.locator(".review-comment__name")).to_have_css(
+        "color", "rgb(110, 168, 254)"
+    )
 
     # Unticked, a comment is about the whole cue.
     page.locator("#review-timed").uncheck()
