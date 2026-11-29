@@ -28,7 +28,8 @@ def test_percent_written_follows_log_written(
     cue.save(update_fields=["status"])
     written = project.cues.get(number="1m02")
     written.status = project.statuses.get(kind=models.StatusKind.DONE)
-    written.save(update_fields=["status"])
+    written.title = "A Title\nOver\nFour\nLines"
+    written.save(update_fields=["status", "title"])
     sign_in_as("Casey Composer")
     page.goto(f"{app}/projects/{project.pk}/")
     expect(page.locator("#cue-grid[data-ready=true]")).to_be_attached()
@@ -53,6 +54,15 @@ def test_percent_written_follows_log_written(
     expect(cell("1m02").locator(".written")).to_have_class(
         "written written--done"
     )
+    # In a tall row the bar sits on the first line, level with Status.
+    row = page.locator(f".ag-row[row-id='{written.pk}']").first
+    tall = row.bounding_box()
+    assert tall is not None and tall["height"] > 60
+    meter = cell("1m02").locator(".written").bounding_box()
+    pill = row.locator("[col-id=status] .status-pill").bounding_box()
+    assert meter is not None and pill is not None
+    middle = meter["y"] + meter["height"] / 2
+    assert pill["y"] <= middle <= pill["y"] + pill["height"]
     axe("% Written cells", within="#cue-grid")
 
     # A click on a cue being written opens Log Written; logging half of
