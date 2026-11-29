@@ -85,13 +85,17 @@ def suggest_number(
 _VERSION = re.compile(r"^v?(?P<major>\d+)(?:\.(?P<minor>\d+))?$", re.IGNORECASE)
 
 
-def next_version_label(labels: list[str], *, minor: bool) -> str:
+def next_version_label(
+    labels: list[str], *, minor: bool, digits: int = 1
+) -> str:
     """The label for a cue's next version.
 
     Args:
         labels: The cue's existing version labels ('v1', 'v1.1', 'v2').
         minor: Increment the minor number (v1 -> v1.1) rather than the
             major (v1.1 -> v2); the version increment setting.
+        digits: The least digits in a minor number: 2 gives v1.04 ->
+            v1.05 and v1 -> v1.01.
 
     Returns:
         'v1' for a cue's first version, else the next label. Labels that
@@ -106,7 +110,7 @@ def next_version_label(labels: list[str], *, minor: bool) -> str:
         return "v1"
     major, minor_number = parsed[-1]
     if minor:
-        return f"v{major}.{minor_number + 1}"
+        return f"v{major}.{str(minor_number + 1).zfill(digits)}"
     return f"v{major + 1}"
 
 

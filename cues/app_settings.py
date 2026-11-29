@@ -30,6 +30,7 @@ class AppSettings(models.Model):
     class VersionIncrement(models.TextChoices):
         MAJOR = "major", "Major (v1 → v2)"
         MINOR = "minor", "Minor (v1 → v1.1)"
+        MINOR_TWO = "minor_two", "Minor, Two Digits (v1 → v1.01)"
 
     class Theme(models.TextChoices):
         DARK = "dark", "Dark"
@@ -53,7 +54,7 @@ class AppSettings(models.Model):
         default=EnterBehaviour.LINE_BREAK,
     )
     version_increment = models.CharField(
-        max_length=5,
+        max_length=9,
         choices=VersionIncrement.choices,
         default=VersionIncrement.MAJOR,
     )

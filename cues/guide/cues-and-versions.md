@@ -69,6 +69,9 @@ the note as a Markdown check list.
 ## Versions
 
 A cue's version is one delivery of its music (v1, v2, v1.1...).
+**Settings, Version Increment** picks how the next label is counted:
+Major (v1 → v2), Minor (v1 → v1.1) or Minor, Two Digits (v1 → v1.01,
+v1.04 → v1.05).
 
 - The **+** beside the version in the grid, or Ctrl+Shift+V, opens
   **New Version**: label, the picture it's written to, timecodes,

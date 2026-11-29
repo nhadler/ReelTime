@@ -263,6 +263,12 @@ def test_minor_increment_setting(
         reverse("cues:new_version", args=[cue.pk]), headers=HX
     ).content.decode()
     assert 'value="v1.1"' in html
+    settings.version_increment = "minor_two"
+    settings.save()
+    html = editor.get(
+        reverse("cues:new_version", args=[cue.pk]), headers=HX
+    ).content.decode()
+    assert 'value="v1.01"' in html
 
 
 def _version_data(cue: models.Cue, **overrides: str) -> dict[str, str]:

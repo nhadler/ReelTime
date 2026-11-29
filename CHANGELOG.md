@@ -6,6 +6,18 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Version Increment** in Settings has a third choice, Minor, Two
+  Digits: v1 → v1.01, v1.04 → v1.05. Add Versions offers it too.
+- **Review links**: each person who comments has their own colour, on
+  their bubbles above the timeline and their name in the comments.
+
+### Fixed
+
+- **% Written** sits on a tall row's first line like the other cells,
+  instead of in the middle.
+
 ## [2.8.0] - 2026-11-27
 
 ### Added

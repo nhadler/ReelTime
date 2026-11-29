@@ -138,6 +138,7 @@ class VersionOptions:
     """How Add versions makes each cue's next version."""
 
     minor: bool = False
+    digits: int = 1
     keep_notes: bool = True
     keep_sub_status: bool = True
     mark_composed: bool = True
@@ -160,10 +161,10 @@ def compositions_to_mark(cues: Sequence[models.Cue]) -> list[models.Cue]:
     ]
 
 
-def next_label(cue: models.Cue, *, minor: bool) -> str:
+def next_label(cue: models.Cue, *, minor: bool, digits: int = 1) -> str:
     """The label a cue's next version gets."""
     labels = list(cue.versions.values_list("label", flat=True))
-    return numbering.next_version_label(labels, minor=minor)
+    return numbering.next_version_label(labels, minor=minor, digits=digits)
 
 
 def add_versions(
@@ -190,7 +191,9 @@ def add_versions(
             previous = cue.current_version
             version = models.CueVersion(
                 cue=cue,
-                label=next_label(cue, minor=options.minor),
+                label=next_label(
+                    cue, minor=options.minor, digits=options.digits
+                ),
                 written_to=cue.picture.current_version(),
                 tc_in=cue.tc_in,
                 tc_out=cue.tc_out,

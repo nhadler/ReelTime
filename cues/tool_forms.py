@@ -15,6 +15,7 @@ from django import forms
 from accounts.models import User
 from cues import models
 from cues import timecode
+from cues.services import authoring
 from cues.services import projects as project_service
 from cues.services import tools
 
@@ -200,7 +201,7 @@ class AddVersionsForm(ToolForm):
 
     increment = forms.ChoiceField(
         label="Next label",
-        choices=[("major", "Major (v1 → v2)"), ("minor", "Minor (v1 → v1.1)")],
+        choices=models.AppSettings.VersionIncrement.choices,
         widget=forms.RadioSelect,
     )
     keep_notes = forms.BooleanField(
@@ -215,11 +216,7 @@ class AddVersionsForm(ToolForm):
         """Counts the compositions the last checkbox would mark."""
         super().__init__(*args, **kwargs)
         settings = models.AppSettings.load()
-        minor = (
-            settings.version_increment
-            == models.AppSettings.VersionIncrement.MINOR
-        )
-        self.fields["increment"].initial = "minor" if minor else "major"
+        self.fields["increment"].initial = settings.version_increment
         self.to_mark = tools.compositions_to_mark(self.cues)
         count = len(self.to_mark)
         self.fields[
@@ -231,8 +228,10 @@ class AddVersionsForm(ToolForm):
     def options(self) -> tools.VersionOptions:
         """The checked options."""
         data = self.cleaned_data
+        minor, digits = authoring.increment(data["increment"])
         return tools.VersionOptions(
-            minor=data["increment"] == "minor",
+            minor=minor,
+            digits=digits,
             keep_notes=data["keep_notes"],
             keep_sub_status=data["keep_sub_status"],
             mark_composed=data["mark_composed"],

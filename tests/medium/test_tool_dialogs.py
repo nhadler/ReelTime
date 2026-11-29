@@ -181,6 +181,20 @@ def test_add_versions(editor: Client, cues: list[models.Cue]) -> None:
     assert _status(cues[0]).kind == models.StatusKind.DONE
 
 
+def test_add_versions_two_digits(
+    editor: Client, cues: list[models.Cue]
+) -> None:
+    settings = models.AppSettings.load()
+    settings.version_increment = models.AppSettings.VersionIncrement.MINOR_TWO
+    settings.save()
+    html = _get(editor, cues[:1], "versions")
+    assert 'value="minor_two" required id="id_increment_2" checked' in html
+    data = {"increment": "minor_two", "keep_notes": "on"}
+    _applied(_post(editor, cues[:1], "versions", data))
+    cues[0].refresh_from_db()
+    assert _current(cues[0]).label == "v1.01"
+
+
 def test_add_versions_minor_setting(
     editor: Client, cues: list[models.Cue]
 ) -> None:

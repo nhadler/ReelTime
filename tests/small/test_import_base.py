@@ -96,3 +96,21 @@ def test_next_version_label(
     labels: list[str], minor: bool, expected: str
 ) -> None:
     assert numbering.next_version_label(labels, minor=minor) == expected
+
+
+@pytest.mark.parametrize(
+    ("labels", "expected"),
+    [
+        (["v1"], "v1.01"),
+        (["v1", "v1.04"], "v1.05"),
+        (["v1.09"], "v1.10"),
+        (["v1.99"], "v1.100"),
+        (["v1.4"], "v1.05"),
+        (["v2"], "v2.01"),
+    ],
+)
+def test_next_version_label_with_two_digits(
+    labels: list[str], expected: str
+) -> None:
+    found = numbering.next_version_label(labels, minor=True, digits=2)
+    assert found == expected

@@ -29,12 +29,18 @@ def suggested_number(project: models.Project, picture: models.Picture) -> str:
 
 def next_version_label(cue: models.Cue) -> str:
     """The cue's next version label, by the version increment setting."""
-    minor = (
-        models.AppSettings.load().version_increment
-        == models.AppSettings.VersionIncrement.MINOR
-    )
+    minor, digits = increment(models.AppSettings.load().version_increment)
     labels = list(cue.versions.values_list("label", flat=True))
-    return numbering.next_version_label(labels, minor=minor)
+    return numbering.next_version_label(labels, minor=minor, digits=digits)
+
+
+def increment(setting: str) -> tuple[bool, int]:
+    """Whether a version increment setting is minor, and its digits."""
+    choices = models.AppSettings.VersionIncrement
+    return (
+        setting in (choices.MINOR, choices.MINOR_TWO),
+        2 if setting == choices.MINOR_TWO else 1,
+    )
 
 
 def create_cue(
