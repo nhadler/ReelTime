@@ -31,11 +31,11 @@ def test_week(
 @pytest.mark.parametrize(
     ("day", "month_first", "expected"),
     [
-        (_D(2026, 11, 1), True, "Today 16:59"),
-        (_D(2026, 10, 31), True, "Yesterday 16:59"),
-        (_D(2026, 10, 30), True, "Oct 30, 16:59"),
+        (_D(2026, 11, 1), True, "Today 4:59 PM"),
+        (_D(2026, 10, 31), True, "Yesterday 4:59 PM"),
+        (_D(2026, 10, 30), True, "Oct 30, 4:59 PM"),
         (_D(2026, 10, 30), False, "30 Oct, 16:59"),
-        (_D(2025, 10, 30), True, "Oct 30, 2025, 16:59"),
+        (_D(2025, 10, 30), True, "Oct 30, 2025, 4:59 PM"),
         (_D(2025, 10, 30), False, "30 Oct 2025, 16:59"),
     ],
 )
@@ -44,6 +44,26 @@ def test_stamp(day: datetime.date, month_first: bool, expected: str) -> None:
         datetime.datetime.combine(day, datetime.time(16, 59))
     )
     assert dates.stamp(when, month_first, today=_D(2026, 11, 1)) == expected
+
+
+@pytest.mark.parametrize(
+    ("hour", "minute", "twelve", "twenty_four"),
+    [
+        (0, 5, "12:05 AM", "00:05"),
+        (9, 12, "9:12 AM", "09:12"),
+        (12, 0, "12:00 PM", "12:00"),
+        (23, 59, "11:59 PM", "23:59"),
+    ],
+)
+def test_stamp_clock(
+    hour: int, minute: int, twelve: str, twenty_four: str
+) -> None:
+    day = _D(2026, 11, 1)
+    when = timezone.make_aware(
+        datetime.datetime.combine(day, datetime.time(hour, minute))
+    )
+    assert dates.stamp(when, True, today=day) == f"Today {twelve}"
+    assert dates.stamp(when, False, today=day) == f"Today {twenty_four}"
 
 
 def test_stamp_defaults_to_today() -> None:

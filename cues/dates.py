@@ -43,6 +43,14 @@ def week(first: datetime.date, last: datetime.date, month_first: bool) -> str:
     return f"{start} – {_with_year(last, month_first)}"
 
 
+def _clock(when: datetime.datetime, *, twelve_hour: bool) -> str:
+    """'4:59 PM' or '16:59'."""
+    if not twelve_hour:
+        return f"{when:%H:%M}"
+    hour = when.hour % 12 or 12
+    return f"{hour}:{when:%M} {'AM' if when.hour < 12 else 'PM'}"
+
+
 def stamp(
     when: datetime.datetime,
     month_first: bool,
@@ -50,12 +58,13 @@ def stamp(
 ) -> str:
     """When something happened, in the viewer's time zone.
 
-    'Today 16:59', 'Yesterday 09:12', 'Oct 30, 16:59', and the year
-    too once it isn't this one.
+    'Today 4:59 PM', 'Yesterday 9:12 AM', 'Oct 30, 4:59 PM', and the
+    year too once it isn't this one. US dates come with a 12-hour clock,
+    the others with a 24-hour one ('30 Oct, 16:59').
     """
     local = timezone.localtime(when)
     today = today or timezone.localdate()
-    clock = f"{local:%H:%M}"
+    clock = _clock(local, twelve_hour=month_first)
     day = local.date()
     if day == today:
         return f"Today {clock}"
