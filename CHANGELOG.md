@@ -6,6 +6,8 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-11-29
+
 ### Added
 
 - **Views** on a review link shows each visit's browser and device,
@@ -646,7 +648,8 @@ The first public release.
   `ghcr.io/nhadler/reellife` with an SBOM and build provenance, Docker
   Compose, and a systemd + uv install.
 
-[Unreleased]: https://github.com/nhadler/reeltime/compare/v2.9.0...HEAD
+[Unreleased]: https://github.com/nhadler/reeltime/compare/v2.10.0...HEAD
+[2.10.0]: https://github.com/nhadler/reeltime/compare/v2.9.0...v2.10.0
 [2.9.0]: https://github.com/nhadler/reeltime/compare/v2.8.0...v2.9.0
 [2.8.0]: https://github.com/nhadler/reeltime/compare/v2.7.2...v2.8.0
 [2.7.2]: https://github.com/nhadler/reeltime/compare/v2.7.1...v2.7.2
