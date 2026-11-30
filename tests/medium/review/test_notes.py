@@ -431,22 +431,22 @@ def test_each_writer_keeps_a_colour_across_versions(
         first, name="dana", body="Agreed", frame=None, parent=note, user=None
     )
     page = guest().get(page_url(link)).content.decode()
-    assert 'class="review-comment tone-0"' in page
-    assert 'class="review-reply tone-0"' in page
+    assert 'class="review-comment person-0"' in page
+    assert 'class="review-reply person-0"' in page
     second = factories.CueVersionFactory.create(cue=cue, label="v2")
     review.add_comment(second, name="Sam", body="Better", frame=3, user=None)
     review.add_comment(second, name="Pat", body="Yes", frame=4, user=None)
-    assert review.tones(cue) == {"dana": 0, "pat": 1, "sam": 2}
+    assert review.people(cue) == {"dana": 0, "pat": 1, "sam": 2}
     listed = review.comments(link, first)
-    assert [c.tone for c in listed] == [0, 1]
-    assert [tone for _, tone in listed[1].toned_replies] == [0]
-    assert [c.tone for c in review.comments(link, second)] == [2, 1]
+    assert [c.person for c in listed] == [0, 1]
+    assert [person for _, person in listed[1].replies_by] == [0]
+    assert [c.person for c in review.comments(link, second)] == [2, 1]
 
 
-def test_colours_repeat_after_eight_writers(cue: models.Cue) -> None:
+def test_colours_repeat_after_six_writers(cue: models.Cue) -> None:
     version = cue.versions.get()
-    for number in range(9):
+    for number in range(7):
         review.add_comment(
             version, name=f"P{number}", body="Hi", frame=number, user=None
         )
-    assert review.tones(cue)["p8"] == 0
+    assert review.people(cue)["p6"] == 0

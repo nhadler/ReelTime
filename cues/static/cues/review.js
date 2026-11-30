@@ -258,8 +258,8 @@ function drawMarks() {
     mark.type = 'button';
     mark.className = 'review-scrub__mark';
     // In the writer's colour, like their name in the list.
-    if (item.dataset.tone) {
-      mark.classList.add(`tone-${item.dataset.tone}`);
+    if (item.dataset.person) {
+      mark.classList.add(`person-${item.dataset.person}`);
     }
     mark.classList.toggle(
       'is-resolved',
@@ -756,6 +756,10 @@ if (config.visit) {
     }
     if (Number.isFinite(video.duration) && video.duration > 0) {
       sent.set('length', String(Math.round(video.duration)));
+    }
+    // iPads say they're Macs; a touch screen tells them apart.
+    if (navigator.maxTouchPoints > 1) {
+      sent.set('touch', '1');
     }
     const said = sent.toString();
     if (said === lastSent && !seconds.length && !pauses.length) {

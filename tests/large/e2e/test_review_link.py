@@ -81,6 +81,18 @@ def _ready(page: Any) -> None:
     expect(page.locator("#review-time")).not_to_be_empty()
 
 
+def _same_colour(page: Any, listed: Any) -> None:
+    """The bubble and the swatch by the name share the writer's colour."""
+    expect(page.locator(".review-scrub__mark.person-0")).to_have_count(1)
+    swatch = listed.locator(".review-comment__name").evaluate(
+        "e => getComputedStyle(e, '::before').backgroundColor"
+    )
+    mark = page.locator(".review-scrub__mark").evaluate(
+        "e => getComputedStyle(e).color"
+    )
+    assert swatch == mark
+
+
 def _played_to(page: Any, seconds: float) -> None:
     """Waits until the video has played past `seconds`.
 
@@ -152,11 +164,7 @@ def test_a_guest_watches_and_comments(
     comment = models.ReviewComment.objects.get()
     assert (comment.frame, comment.name) == (11, "Dana Director")
     assert not comment.member
-    # The bubble and the name share the writer's colour.
-    expect(page.locator(".review-scrub__mark.tone-0")).to_have_count(1)
-    expect(listed.locator(".review-comment__name")).to_have_css(
-        "color", "rgb(110, 168, 254)"
-    )
+    _same_colour(page, listed)
 
     # Unticked, a comment is about the whole cue.
     page.locator("#review-timed").uncheck()

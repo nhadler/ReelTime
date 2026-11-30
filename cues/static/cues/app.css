@@ -7494,14 +7494,63 @@ button.review-comment__at:hover {
   font-size: var(--step--1);
 }
 
-/* Each writer's name in their own colour (review.tones), as are their
-   marks on the player. */
+/* Each writer has a colour (review.people): their bubbles on the
+   timeline, and a small bubble before their name. */
 .review-comment__name {
   min-width: 0;
-  color: var(--tone, var(--ink));
   font-weight: 600;
   /* A name with no spaces mustn't widen the page. */
   overflow-wrap: anywhere;
+}
+
+.review-comment__name::before {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.5rem;
+  margin-right: 0.4rem;
+  border-radius: 0.125rem;
+  background: var(--person, var(--amber));
+  content: '';
+}
+
+/* Writers' colours: muted, beside the warm ink. The first is the
+   bubbles' own amber, so a page with one writer looks as it did. */
+:root,
+[data-theme='dark'] {
+  --person-0: var(--amber);
+  --person-1: #93acc9;
+  --person-2: #c99aab;
+  --person-3: #8dbcb3;
+  --person-4: #b3a2d1;
+  --person-5: #d3a68a;
+}
+
+[data-theme='light'] {
+  --person-0: var(--amber);
+  --person-1: #3f6690;
+  --person-2: #9a4a66;
+  --person-3: #2c726a;
+  --person-4: #6a5296;
+  --person-5: #9a5634;
+}
+
+.person-0 {
+  --person: var(--person-0);
+}
+.person-1 {
+  --person: var(--person-1);
+}
+.person-2 {
+  --person: var(--person-2);
+}
+.person-3 {
+  --person: var(--person-3);
+}
+.person-4 {
+  --person: var(--person-4);
+}
+.person-5 {
+  --person: var(--person-5);
 }
 
 .review-comment__when {
@@ -7778,9 +7827,9 @@ button.review-comment__at:hover {
   pointer-events: auto;
 }
 
-/* In the writer's colour, like their name in the list. */
-.review-scrub__mark[class*='tone-'] {
-  color: var(--tone);
+/* In the writer's colour, like the bubble by their name in the list. */
+.review-scrub__mark[class*='person-'] {
+  color: var(--person);
 }
 
 .review-scrub__mark::after {
@@ -8062,6 +8111,10 @@ button.review-comment__at:hover {
 .review-comment.is-resolved .review-comment__body,
 .review-comment.is-resolved .review-comment__name {
   color: var(--slate);
+}
+
+.review-comment.is-resolved .review-comment__name::before {
+  background: var(--slate);
 }
 
 .review-form__replying {

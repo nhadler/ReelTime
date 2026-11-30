@@ -237,21 +237,21 @@ class Comment:
         replies: Its replies, oldest first.
         until: Where the stretch it's about ends, or "" when it's about
             one frame or the whole version.
-        tone: Its writer's colour (app.css --tone-0 to --tone-7).
-        reply_tones: Each reply's writer's colour, in reply order.
+        person: Its writer's colour (app.css --person-0 to --person-5).
+        reply_people: Each reply's writer's colour, in reply order.
     """
 
     comment: models.ReviewComment
     timecode: str
     replies: list[models.ReviewComment]
     until: str = ""
-    tone: int = 0
-    reply_tones: tuple[int, ...] = ()
+    person: int = 0
+    reply_people: tuple[int, ...] = ()
 
     @property
-    def toned_replies(self) -> list[tuple[models.ReviewComment, int]]:
+    def replies_by(self) -> list[tuple[models.ReviewComment, int]]:
         """Each reply with its writer's colour."""
-        each = self.reply_tones or (0,) * len(self.replies)
+        each = self.reply_people or (0,) * len(self.replies)
         return list(zip(self.replies, each, strict=True))
 
     @property
@@ -260,15 +260,15 @@ class Comment:
         return self.comment.resolved_at is not None
 
 
-TONES = 8
+PEOPLE = 6
 
 
-def tones(cue: models.Cue) -> dict[str, int]:
+def people(cue: models.Cue) -> dict[str, int]:
     """A colour for each person who has commented on a cue.
 
     In the order they first wrote, on any version, so a person keeps
     their colour from one version to the next. Names are matched
-    ignoring case; after eight people the colours repeat.
+    ignoring case; after six people the colours repeat.
     """
     found: dict[str, int] = {}
     names = (
@@ -277,7 +277,7 @@ def tones(cue: models.Cue) -> dict[str, int]:
         .values_list("name", flat=True)
     )
     for name in names:
-        found.setdefault(name.casefold(), len(found) % TONES)
+        found.setdefault(name.casefold(), len(found) % PEOPLE)
     return found
 
 
@@ -304,10 +304,10 @@ def comments(
             return ""
         return timecode.format_timecode(min(base + frame, last), rate)
 
-    people = tones(version.cue)
+    colours = people(version.cue)
 
-    def tone(comment: models.ReviewComment) -> int:
-        return people.get(comment.name.casefold(), 0)
+    def person(comment: models.ReviewComment) -> int:
+        return colours.get(comment.name.casefold(), 0)
 
     return [
         Comment(
@@ -315,8 +315,8 @@ def comments(
             shown(note.frame),
             replies.get(note.pk, []),
             shown(note.end_frame),
-            tone(note),
-            tuple(tone(reply) for reply in replies.get(note.pk, [])),
+            person(note),
+            tuple(person(reply) for reply in replies.get(note.pk, [])),
         )
         for note in notes
     ]
