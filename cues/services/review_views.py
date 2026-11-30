@@ -16,6 +16,7 @@ import dataclasses
 import datetime
 import secrets
 
+from django.db import transaction
 from django.utils import timezone
 
 from cues import models
@@ -116,10 +117,40 @@ def report(  # pylint: disable=too-many-arguments
     the video's end (or four hours, before its length is known) is left
     out.
 
+    Read and written in one transaction: a page sends two reports at
+    once as it closes, and the second mustn't save over the first.
+
     Returns:
         Whether the key is a visit to one of this cue's versions.
     """
-    view = models.ReviewView.objects.filter(key=key, version__cue=cue).first()
+    with transaction.atomic():
+        return _report(
+            cue,
+            key,
+            played=played,
+            furthest=furthest,
+            seconds=seconds,
+            pauses=pauses,
+            length=length,
+        )
+
+
+def _report(  # pylint: disable=too-many-arguments
+    cue: models.Cue,
+    key: str,
+    *,
+    played: int,
+    furthest: int | None,
+    seconds: Sequence[int],
+    pauses: Sequence[int],
+    length: int | None,
+) -> bool:
+    """report, inside its transaction."""
+    view = (
+        models.ReviewView.objects.select_for_update()
+        .filter(key=key, version__cue=cue)
+        .first()
+    )
     if view is None:
         return False
     now = timezone.now()

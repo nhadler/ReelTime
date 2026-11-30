@@ -734,6 +734,8 @@ if (config.visit) {
   // has stopped, by when a click on a comment has already moved it, so
   // this, at most a quarter of a second out, is where it stopped.
   let playingAt = null;
+  // What the last report said, so one with nothing new isn't sent.
+  let lastSent = '';
   /** Adds the time since the last look, if anything was playing. */
   const count = () => {
     const now = performance.now();
@@ -755,6 +757,11 @@ if (config.visit) {
     if (Number.isFinite(video.duration) && video.duration > 0) {
       sent.set('length', String(Math.round(video.duration)));
     }
+    const said = sent.toString();
+    if (said === lastSent && !seconds.length && !pauses.length) {
+      return;
+    }
+    lastSent = said;
     if (seconds.length) {
       sent.set('seconds', seconds.join(','));
     }

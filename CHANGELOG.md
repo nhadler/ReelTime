@@ -17,6 +17,8 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Review links**: closing the page could lose the seconds it had just
+  reported, when its two last reports arrived together.
 - **% Written** sits on a tall row's first line like the other cells,
   instead of in the middle.
 
