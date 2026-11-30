@@ -4,6 +4,7 @@ import datetime
 import json
 import threading
 from unittest import mock
+import urllib.parse
 
 from django.test import override_settings
 from django.utils import timezone
@@ -419,3 +420,79 @@ def test_now_defaults_to_the_clock(browser: push_browser.Browser) -> None:
         next_try_at=timezone.now() + datetime.timedelta(1)
     )
     assert outbox.drain() == 0
+
+
+def test_a_refusal_logs_the_push_services_reason(
+    browser: push_browser.Browser,
+    push_service: responses.RequestsMock,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    _device(browser)
+    push_service.add(
+        responses.POST,
+        push_browser.ENDPOINT,
+        status=403,
+        json={"reason": "BadJwtToken\n"},
+    )
+    _comment()
+    outbox.drain()
+    host = urllib.parse.urlsplit(push_browser.ENDPOINT).hostname
+    assert f"push refused (403 BadJwtToken) by {host}" in caplog.text
+    # Never the whole address: it's the device's secret.
+    assert push_browser.ENDPOINT not in caplog.text
+
+
+def test_a_refusal_without_a_reason_says_so(
+    browser: push_browser.Browser,
+    push_service: responses.RequestsMock,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    _device(browser)
+    push_service.add(
+        responses.POST, push_browser.ENDPOINT, status=400, body="x" * 300
+    )
+    _comment()
+    outbox.drain()
+    assert f"push refused (400 {'x' * 100}) by" in caplog.text
+    _device(browser)
+    push_service.replace(
+        responses.POST, push_browser.ENDPOINT, status=413, body=""
+    )
+    _comment()
+    outbox.drain()
+    assert "push refused (413 no reason given)" in caplog.text
+
+
+@pytest.mark.parametrize("status", [404, 410])
+def test_a_forgotten_browser_is_logged(
+    browser: push_browser.Browser,
+    push_service: responses.RequestsMock,
+    caplog: pytest.LogCaptureFixture,
+    status: int,
+) -> None:
+    device = _device(browser)
+    push_service.add(
+        responses.POST,
+        push_browser.ENDPOINT,
+        status=status,
+        json={"message": "expired"},
+    )
+    _comment()
+    outbox.drain()
+    assert f"device {device.pk} removed" in caplog.text
+    assert f"said {status} (expired)" in caplog.text
+
+
+def test_a_device_on_another_key_is_logged(
+    browser: push_browser.Browser, caplog: pytest.LogCaptureFixture
+) -> None:
+    device = _device(browser)
+    _comment()
+    PushDevice.objects.filter(pk=device.pk).update(key="old")
+    outbox.drain()
+    assert f"device {device.pk} removed: another key" in caplog.text
+
+
+def test_a_hostless_endpoint_logs_a_question_mark() -> None:
+    assert devices.host("https://[::1") == "?"
+    assert devices.host("mailto:x") == "?"

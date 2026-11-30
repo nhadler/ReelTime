@@ -6,6 +6,19 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Notifications**: when a push service refuses a notification, the log
+  says why (Apple's "BadJwtToken", say), and a device that's dropped
+  (unsubscribed, expired or made with an old key) is logged with the
+  reason. Only the push service's host is logged, never the device's
+  address.
+
+### Fixed
+
+- **Scheduler**: the notifications sender stops whenever the nightly
+  loop ends.
+
 ## [2.10.0] - 2026-11-29
 
 ### Added

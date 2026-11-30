@@ -252,9 +252,32 @@ def _retry(message: PushMessage, now: datetime.datetime) -> None:
     message.save(update_fields=["tries", "next_try_at"])
 
 
-def _refused(device: PushDevice, message: PushMessage, status: int) -> None:
+def _reason(response: requests.Response) -> str:
+    """The push service's reason for an answer ("BadJwtToken"), if any.
+
+    Apple and Mozilla send JSON with a reason; anything else is cut short
+    and kept to printable text, since it goes in the log.
+    """
+    try:
+        found = response.json()
+    except ValueError:
+        found = None
+    if isinstance(found, dict):
+        text = found.get("reason") or found.get("message") or ""
+    else:
+        text = response.text
+    return "".join(c for c in str(text)[:100] if c.isprintable())
+
+
+def _refused(
+    device: PushDevice, message: PushMessage, response: requests.Response
+) -> None:
     _LOGGER.warning(
-        "push refused (%s); %s refusals", status, device.failures + 1
+        "push refused (%s %s) by %s; %s refusals",
+        response.status_code,
+        _reason(response) or "no reason given",
+        devices.host(device.endpoint),
+        device.failures + 1,
     )
     message.delete()
     device.failures += 1
@@ -277,6 +300,10 @@ def deliver(
         message.delete()
         return False
     if device.key != keys.fingerprint() or not devices.allowed(device.endpoint):
+        _LOGGER.warning(
+            "notification device %s removed: another key or push service",
+            device.pk,
+        )
         device.delete()
         return False
     if not _wanted(device.user, message.kind):
@@ -320,11 +347,19 @@ def deliver(
         device.save(update_fields=["last_sent_at", "failures"])
         return True
     if status in (404, 410):
-        device.delete()  # the browser unsubscribed
+        # The browser unsubscribed, or the subscription expired.
+        _LOGGER.warning(
+            "notification device %s removed: %s said %s (%s)",
+            device.pk,
+            devices.host(device.endpoint),
+            status,
+            _reason(response) or "no reason given",
+        )
+        device.delete()
     elif status == 429 or status >= 500:
         _retry(message, now)
     else:
-        _refused(device, message, status)
+        _refused(device, message, response)
     return False
 
 

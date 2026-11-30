@@ -31,15 +31,23 @@ def allowed(endpoint: str) -> bool:
         port = parts.port
     except ValueError:
         return False
-    host = (parts.hostname or "").lower()
+    name = (parts.hostname or "").lower()
     if parts.scheme != "https" or port not in (None, 443):
         return False
     if parts.username is not None or parts.password is not None:
         return False
     return any(
-        host == known or host.endswith("." + known)
+        name == known or name.endswith("." + known)
         for known in settings.PUSH_HOSTS
     )
+
+
+def host(endpoint: str) -> str:
+    """The push service's host, for the log: never the whole address."""
+    try:
+        return urllib.parse.urlsplit(endpoint).hostname or "?"
+    except ValueError:
+        return "?"
 
 
 def _key(text: object, length: int, what: str) -> str:
