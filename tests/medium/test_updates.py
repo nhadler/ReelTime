@@ -3,6 +3,8 @@
 from collections.abc import Callable, Iterator
 from importlib import metadata
 import io
+import signal
+import threading
 from typing import Any
 
 from django.core.cache import cache
@@ -16,6 +18,7 @@ import requests
 import responses
 
 from accounts.models import Role
+from notifications import outbox
 from reeltime import context_processors
 from reeltime import maintenance
 from reeltime import updates
@@ -196,5 +199,11 @@ def test_the_scheduler_checks_when_it_starts(
     checks: list[str] = []
     monkeypatch.setattr(updates, "check", lambda: checks.append("check"))
     monkeypatch.setattr(maintenance, "run_forever", lambda **kwargs: None)
+    # Pytest keeps its own Ctrl+C handler.
+    monkeypatch.setattr(signal, "signal", lambda *args: None)
+    # Not the real sender: it would keep polling this test's database.
+    sent: list[threading.Event] = []
+    monkeypatch.setattr(outbox, "run", sent.append)
     call_command("run_scheduler", stdout=io.StringIO())
     assert checks == ["check"]
+    assert sent[0].is_set()  # the sender stops when the loop returns

@@ -45,5 +45,7 @@ class Command(BaseCommand):
             job=maintenance.nightly,
             hour=settings.NIGHTLY_HOUR_UTC,
         )
+        # However the loop ended, the sender stops with it.
+        stop.set()
         sender.join(timeout=15)
         self.stdout.write("Scheduler stopped.")
