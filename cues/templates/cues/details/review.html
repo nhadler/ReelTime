@@ -66,13 +66,14 @@
       {% endif %}
       <table class="cue-review__visits">
         <thead>
-          <tr><th scope="col">Who</th><th scope="col">When</th><th scope="col">Watched</th><th scope="col">Seen</th><th scope="col">Reached</th><th scope="col">Page Open</th></tr>
+          <tr><th scope="col">Who</th><th scope="col">When</th><th scope="col">Device</th><th scope="col">Watched</th><th scope="col">Seen</th><th scope="col">Reached</th><th scope="col">Page Open</th></tr>
         </thead>
         <tbody>
           {% for visit in review_visits %}
             <tr>
               <td>{{ visit.view.name }}{% if visit.view.member %} <span class="chip review-comment__team">Team</span>{% endif %}</td>
               <td>{{ visit.view.started_at|stamp:short_format }}</td>
+              <td>{{ visit.view.device|default:"–" }}</td>
               <td class="tc">{{ visit.played }}</td>
               <td class="tc">{{ visit.seen|default:"–" }}</td>
               <td class="tc">{{ visit.reached|default:"–" }}</td>
@@ -80,7 +81,7 @@
             </tr>
             {% if visit.strip %}
               <tr class="cue-review__visit-detail">
-                <td colspan="6">
+                <td colspan="7">
                   {% include "cues/details/watch_strip.html" with strip=visit.strip label="Where "|add:visit.view.name|add:" played the video" %}
                   {% if visit.replayed or visit.paused %}
                     <dl class="cue-review__moments">

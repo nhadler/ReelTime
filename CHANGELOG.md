@@ -6,6 +6,23 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Views** on a review link shows each visit's browser and device,
+  like "Safari on iPhone" or "Chrome on Windows". Only that description
+  is kept, not the browser's full user agent.
+
+### Changed
+
+- **Review links**: each commenter's colour is a muted one that sits
+  with the rest of the page, shown as a small bubble before their name
+  (which stays in the normal text colour) and on their timeline
+  bubbles.
+
+- Times beside comments, visits and other activity ("Today 6:08 PM")
+  use a 12-hour clock when Date Format is the US one, and stay 24-hour
+  for the others.
+
 ## [2.9.0] - 2026-11-29
 
 ### Added

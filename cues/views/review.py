@@ -159,6 +159,7 @@ def _visit(
         member=member is not None,
         browser=str(request.session[BROWSER]),
         viewer=member.pk if member else None,
+        user_agent=request.headers.get("User-Agent", ""),
     )
 
 
@@ -339,7 +340,8 @@ def watching(request: HttpRequest, token: str) -> HttpResponse:
 
     Seconds played, the furthest frame, the seconds of video that played
     since the last report and the frames it was paused at (each a
-    comma-separated list), and the video's length in seconds.
+    comma-separated list), the video's length in seconds, and whether
+    the screen is a touch screen.
     """
     link = review.find(token)
     if link is None or _locked(request, link):
@@ -352,6 +354,7 @@ def watching(request: HttpRequest, token: str) -> HttpResponse:
         seconds=_counts(request.POST.get("seconds", "")),
         pauses=_counts(request.POST.get("pauses", "")),
         length=_count(request.POST.get("length", "")),
+        touch=request.POST.get("touch") == "1",
     )
     return _private(HttpResponse(status=204 if known else 404))
 

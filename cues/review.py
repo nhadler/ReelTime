@@ -136,6 +136,8 @@ class ReviewView(models.Model):
     pauses = models.JSONField(default=list, blank=True)
     # The video's length in seconds, as the page found it.
     length = models.PositiveIntegerField(null=True, blank=True)
+    # The browser and device, e.g. "Safari on iPhone" (cues.useragents).
+    device = models.CharField(max_length=60, blank=True)
 
     class Meta:
         verbose_name = "review view"

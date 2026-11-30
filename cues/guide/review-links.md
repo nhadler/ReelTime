@@ -120,7 +120,8 @@ Every comment, reply, resolve and deletion is in the project's
 ## Who Watched
 
 Under the link, **Views** lists each visit to the chosen version's
-review page, newest first: who, when, how long the video or audio
+review page, newest first: who, when, their browser and device
+(**Device**, like "Safari on iPhone"), how long the video or audio
 actually played (**Watched**), how much of the video played at least
 once (**Seen**), the furthest timecode they got to (**Reached**) and how
 long the page was open. A reload within half an hour counts as the same

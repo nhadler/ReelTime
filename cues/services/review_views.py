@@ -21,6 +21,7 @@ from django.utils import timezone
 
 from cues import models
 from cues import timecode
+from cues import useragents
 from cues.services import review
 from cues.services.summaries import clock
 from notifications import outbox
@@ -55,8 +56,12 @@ def start(
     member: bool,
     browser: str,
     viewer: int | None = None,
+    user_agent: str = "",
 ) -> models.ReviewView:
     """Starts a visit, or carries on this browser's recent one.
+
+    The visit keeps a description of the browser and device
+    (`user_agent`, the User-Agent header), not the header.
 
     A new visit tells whoever wants to know (notifications), except the
     viewer themself (`viewer`, their user id).
@@ -82,6 +87,7 @@ def start(
         member=member,
         started_at=now,
         last_seen_at=now,
+        device=useragents.describe(user_agent)[:60],
     )
     keep = list(version.review_views.values_list("pk", flat=True)[:MAX_VIEWS])
     version.review_views.exclude(pk__in=keep).delete()
@@ -107,6 +113,7 @@ def report(  # pylint: disable=too-many-arguments
     seconds: Sequence[int] = (),
     pauses: Sequence[int] = (),
     length: int | None = None,
+    touch: bool = False,
 ) -> bool:
     """Records what a visit's page says has happened since it last said.
 
@@ -120,6 +127,9 @@ def report(  # pylint: disable=too-many-arguments
     Read and written in one transaction: a page sends two reports at
     once as it closes, and the second mustn't save over the first.
 
+    `touch` says the screen is a touch screen, which makes a "Mac" an
+    iPad (it asks for desktop pages, so its header says Mac).
+
     Returns:
         Whether the key is a visit to one of this cue's versions.
     """
@@ -132,6 +142,7 @@ def report(  # pylint: disable=too-many-arguments
             seconds=seconds,
             pauses=pauses,
             length=length,
+            touch=touch,
         )
 
 
@@ -144,6 +155,7 @@ def _report(  # pylint: disable=too-many-arguments
     seconds: Sequence[int],
     pauses: Sequence[int],
     length: int | None,
+    touch: bool,
 ) -> bool:
     """report, inside its transaction."""
     view = (
@@ -178,9 +190,12 @@ def _report(  # pylint: disable=too-many-arguments
             if 0 <= frame <= min(last, end * rate.nominal)
         ][: max(room, 0)]
     )
+    if touch:
+        view.device = useragents.touched(view.device)
     view.last_seen_at = now
     view.save(
         update_fields=[
+            "device",
             "played",
             "furthest",
             "length",

@@ -344,3 +344,38 @@ def test_the_cue_page_lists_who_watched(
     )
     cue.versions.all().delete()
     assert not models.ReviewView.objects.exists()
+
+
+IPHONE = (
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) "
+    "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 "
+    "Safari/604.1"
+)
+IPAD = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 "
+    "(KHTML, like Gecko) Version/18.1 Safari/605.1.15"
+)
+
+
+def test_a_visit_keeps_its_browser_and_device(
+    role_client: Callable[[Role], Client],
+    cue: models.Cue,
+    link: models.ReviewLink,
+) -> None:
+    client = guest("Dana Director")
+    client.get(page_url(link), headers={"User-Agent": IPHONE})
+    visit = models.ReviewView.objects.get()
+    assert visit.device == "Safari on iPhone"
+    shown = role_client(Role.EDITOR).get(panel_url(cue), headers=HX)
+    assert '<th scope="col">Device</th>' in shown.content.decode()
+    assert "<td>Safari on iPhone</td>" in shown.content.decode()
+    # An iPad says it's a Mac; its page says it has a touch screen.
+    ipad = guest("Pat")
+    page = ipad.get(page_url(link), headers={"User-Agent": IPAD})
+    key = str(page.context["player"]["visit"])
+    assert models.ReviewView.objects.get(key=key).device == "Safari on Mac"
+    ipad.post(_watching(link), {"visit": key, "played": "1", "touch": "1"})
+    assert models.ReviewView.objects.get(key=key).device == "Safari on iPad"
+    # Without the header there's nothing to say.
+    guest("Sam").get(page_url(link))
+    assert models.ReviewView.objects.get(name="Sam").device == ""
