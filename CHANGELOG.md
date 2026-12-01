@@ -6,6 +6,8 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.11.1] - 2026-12-01
+
 ### Fixed
 
 - **Review links**: a resolved comment keeps its writer's colour, as an
@@ -683,7 +685,8 @@ The first public release.
   `ghcr.io/nhadler/reellife` with an SBOM and build provenance, Docker
   Compose, and a systemd + uv install.
 
-[Unreleased]: https://github.com/nhadler/reeltime/compare/v2.11.0...HEAD
+[Unreleased]: https://github.com/nhadler/reeltime/compare/v2.11.1...HEAD
+[2.11.1]: https://github.com/nhadler/reeltime/compare/v2.11.0...v2.11.1
 [2.11.0]: https://github.com/nhadler/reeltime/compare/v2.10.0...v2.11.0
 [2.10.0]: https://github.com/nhadler/reeltime/compare/v2.9.0...v2.10.0
 [2.9.0]: https://github.com/nhadler/reeltime/compare/v2.8.0...v2.9.0
