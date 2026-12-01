@@ -6,6 +6,14 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Review links**: a resolved comment keeps its writer's colour, as an
+  outline on the name and on its mark above the timeline, instead of
+  turning grey with every reply under it. The writers' colours are
+  stronger and easier to tell apart, and none is close to the grey of
+  quiet text.
+
 ## [2.11.0] - 2026-11-30
 
 ### Added

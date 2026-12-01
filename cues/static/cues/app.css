@@ -7513,25 +7513,26 @@ button.review-comment__at:hover {
   content: '';
 }
 
-/* Writers' colours: muted, beside the warm ink. The first is the
-   bubbles' own amber, so a page with one writer looks as it did. */
+/* Writers' colours: distinct from each other and from the slate of
+   quiet text. The first is the bubbles' own amber, so a page with one
+   writer looks as it did. */
 :root,
 [data-theme='dark'] {
   --person-0: var(--amber);
-  --person-1: #93acc9;
-  --person-2: #c99aab;
-  --person-3: #8dbcb3;
-  --person-4: #b3a2d1;
-  --person-5: #d3a68a;
+  --person-1: #7fa6ff;
+  --person-2: #f38fbf;
+  --person-3: #4fcfb5;
+  --person-4: #c09bff;
+  --person-5: #ff9e6e;
 }
 
 [data-theme='light'] {
   --person-0: var(--amber);
-  --person-1: #3f6690;
-  --person-2: #9a4a66;
-  --person-3: #2c726a;
-  --person-4: #6a5296;
-  --person-5: #9a5634;
+  --person-1: #2f5fd0;
+  --person-2: #b8326f;
+  --person-3: #0f7a68;
+  --person-4: #6d3fc9;
+  --person-5: #b4521c;
 }
 
 .person-0 {
@@ -8113,8 +8114,10 @@ button.review-comment__at:hover {
   color: var(--slate);
 }
 
+/* A resolved thread keeps each writer's colour, as an outline. */
 .review-comment.is-resolved .review-comment__name::before {
-  background: var(--slate);
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--person, var(--amber));
 }
 
 .review-form__replying {
@@ -8124,7 +8127,10 @@ button.review-comment__at:hover {
 }
 
 .review-scrub__mark.is-resolved {
-  color: var(--slate);
+  background: var(--panel);
+  box-shadow:
+    inset 0 0 0 1.5px currentcolor,
+    0 0 0 1px var(--panel);
 }
 
 /* The link's settings, saved as they change. */
