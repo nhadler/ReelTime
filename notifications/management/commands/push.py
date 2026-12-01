@@ -11,6 +11,7 @@ from typing import Any
 
 from django.core.management.base import BaseCommand
 
+from cues.services import waveforms
 from notifications import outbox
 
 
@@ -31,5 +32,12 @@ class Command(BaseCommand):
         signal.signal(signal.SIGTERM, request_stop)
         signal.signal(signal.SIGINT, request_stop)
         self.stdout.write("Sending notifications.")
+        # Audio Links are read for their waveforms beside them (this
+        # service has the network).
+        reader = threading.Thread(
+            target=waveforms.run, args=(stop,), name="waveforms", daemon=True
+        )
+        reader.start()
         outbox.run(stop)
+        reader.join(timeout=15)
         self.stdout.write("Stopped sending notifications.")

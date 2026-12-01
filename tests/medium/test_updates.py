@@ -18,6 +18,7 @@ import requests
 import responses
 
 from accounts.models import Role
+from cues.services import waveforms
 from notifications import outbox
 from reeltime import context_processors
 from reeltime import maintenance
@@ -204,6 +205,9 @@ def test_the_scheduler_checks_when_it_starts(
     # Not the real sender: it would keep polling this test's database.
     sent: list[threading.Event] = []
     monkeypatch.setattr(outbox, "run", sent.append)
+    read: list[threading.Event] = []
+    monkeypatch.setattr(waveforms, "run", read.append)
     call_command("run_scheduler", stdout=io.StringIO())
     assert checks == ["check"]
     assert sent[0].is_set()  # the sender stops when the loop returns
+    assert read == sent  # and so does reading waveforms

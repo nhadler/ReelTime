@@ -27,6 +27,14 @@ cue's music alone, such as a WAV of the mix. It gets a small player of
 its own under the video, for listening without picture. Playing one
 pauses the other. Comments are about the video.
 
+ReelTime reads an Audio Link's file once, in the background, and draws
+its waveform in that player: the part played shows in green, and
+clicking or dragging anywhere on it jumps there. The quiet stretches of
+a mix are drawn a little larger, so they still show beside the loud
+ones. The cue page says when the waveform is ready, usually within a
+minute of pasting the link. MP3, WAV, AIFF and FLAC get one; other
+formats play without it. The file itself isn't kept.
+
 ## Making a Link
 
 Under File Link, **Make a Review Link**. A cue has one link. It always
@@ -128,8 +136,11 @@ long the page was open. A reload within half an hour counts as the same
 visit. A version keeps its newest 200 visits.
 
 Under each visit, a strip runs the length of the video: shaded where it
-played, darker each time a stretch played again, with a tick where they
-paused. **Replayed** gives the timecodes of the stretches they went back
+played, stronger each time a stretch played again (seven shades, the
+strongest for seven times or more), with a short tick where they
+paused, a dashed mark where they started and a solid one where they
+stopped. **Show What Happened** lists each play, pause and skip in
+order, with the timecode and how far into the visit it was. **Replayed** gives the timecodes of the stretches they went back
 to and how many times they played, and **Paused At** where they
 stopped. At the top, one strip adds up every visit, and **Watched Again
 Most** lists the stretches people went back to most, and who.

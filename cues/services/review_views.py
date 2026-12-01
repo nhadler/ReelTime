@@ -15,6 +15,7 @@ from collections.abc import Iterator, Sequence
 import dataclasses
 import datetime
 import secrets
+from typing import Any
 
 from django.db import transaction
 from django.utils import timezone
@@ -40,6 +41,12 @@ MAX_REPORTED = 1200
 # Times one second can count, and pauses one visit keeps.
 MAX_PLAYS = 999
 MAX_PAUSES = 50
+# Events one visit keeps, and the kinds there are.
+MAX_EVENTS = 200
+EVENT_KINDS = ("play", "pause", "seek", "end")
+# Shades on a strip: a stretch played once is the palest, seven times
+# or more the strongest.
+LEVELS = 7
 # The strips' width in SVG user units.
 STRIP_WIDTH = 1000
 
@@ -114,6 +121,8 @@ def report(  # pylint: disable=too-many-arguments
     pauses: Sequence[int] = (),
     length: int | None = None,
     touch: bool = False,
+    events: Sequence[Sequence[Any]] = (),
+    left: int | None = None,
 ) -> bool:
     """Records what a visit's page says has happened since it last said.
 
@@ -130,6 +139,11 @@ def report(  # pylint: disable=too-many-arguments
     `touch` says the screen is a touch screen, which makes a "Mac" an
     iPad (it asks for desktop pages, so its header says Mac).
 
+    `events` are what happened since, each (kind, seconds into the
+    visit, frame, and for a seek the frame it went to); `left` is the
+    frame it was last seen playing at. Ones that make no sense are left
+    out.
+
     Returns:
         Whether the key is a visit to one of this cue's versions.
     """
@@ -143,6 +157,8 @@ def report(  # pylint: disable=too-many-arguments
             pauses=pauses,
             length=length,
             touch=touch,
+            events=events,
+            left=left,
         )
 
 
@@ -156,6 +172,8 @@ def _report(  # pylint: disable=too-many-arguments
     pauses: Sequence[int],
     length: int | None,
     touch: bool,
+    events: Sequence[Sequence[Any]] = (),
+    left: int | None = None,
 ) -> bool:
     """report, inside its transaction."""
     view = (
@@ -192,9 +210,18 @@ def _report(  # pylint: disable=too-many-arguments
     )
     if touch:
         view.device = useragents.touched(view.device)
+    top = min(last, end * rate.nominal)
+    room = MAX_EVENTS - len(view.events)
+    view.events = (
+        list(view.events) + _events(events, open_for, top)[: max(room, 0)]
+    )
+    if left is not None and 0 <= left <= top:
+        view.left = left
     view.last_seen_at = now
     view.save(
         update_fields=[
+            "events",
+            "left",
             "device",
             "played",
             "furthest",
@@ -207,6 +234,31 @@ def _report(  # pylint: disable=too-many-arguments
     return True
 
 
+def _events(
+    raw: Sequence[Sequence[Any]], open_for: int, top: int
+) -> list[list[Any]]:
+    """The reported events that make sense, as [kind, t, frame, to]."""
+    found: list[list[Any]] = []
+    for event in raw[:MAX_EVENTS]:
+        if len(event) < 3 or event[0] not in EVENT_KINDS:
+            continue
+        numbers = list(event[1:4])
+        if not all(
+            isinstance(n, int) and not isinstance(n, bool) for n in numbers
+        ):
+            continue
+        when, frame, *rest = numbers
+        if not (0 <= when <= open_for and 0 <= frame <= top):
+            continue
+        if event[0] == "seek":
+            if not rest or not 0 <= rest[0] <= top:
+                continue
+            found.append(["seek", when, frame, rest[0]])
+        else:
+            found.append([event[0], when, frame])
+    return found
+
+
 @dataclasses.dataclass(frozen=True)
 class Bar:
     """A run of seconds played the same number of times, on a strip.
@@ -214,7 +266,7 @@ class Bar:
     Attributes:
         x: Where it starts, 0 to STRIP_WIDTH.
         width: How wide it is.
-        level: 1 for once, 2 for twice, 3 for three times, 4 for more.
+        level: Times played, 1 to LEVELS (LEVELS meaning that or more).
     """
 
     x: float
@@ -229,10 +281,14 @@ class Strip:
     Attributes:
         bars: The stretches that played, by how often.
         pauses: Where it was paused, 0 to STRIP_WIDTH.
+        entered: Where it was first played, 0 to STRIP_WIDTH, or None.
+        left: Where it was last playing, 0 to STRIP_WIDTH, or None.
     """
 
     bars: tuple[Bar, ...]
     pauses: tuple[float, ...]
+    entered: float | None = None
+    left: float | None = None
 
 
 def strip(
@@ -241,13 +297,15 @@ def strip(
     length: int | None,
     *,
     relative: bool = False,
+    entered: float | None = None,
+    left: float | None = None,
 ) -> Strip | None:
     """A strip of plays along a video `length` seconds long.
 
-    `pauses` are in seconds. Levels are the play counts (four meaning
-    four or more), or with `relative` each count's share of the highest,
-    in quarters, for plays added up over many visits. None when nothing
-    played and nothing was paused.
+    `pauses`, `entered` and `left` are in seconds. Levels are the play
+    counts (LEVELS meaning that many or more), or with `relative` each
+    count's share of the highest, in LEVELS steps, for plays added up
+    over many visits. None when nothing played and nothing was paused.
     """
     seconds = max(length or 0, len(counts))
     if not seconds or not (any(counts) or pauses):
@@ -255,7 +313,8 @@ def strip(
     scale = STRIP_WIDTH / seconds
     top = max(counts, default=0)
     levels = [
-        -(-4 * count // top) if relative else min(count, 4) for count in counts
+        -(-LEVELS * count // top) if relative else min(count, LEVELS)
+        for count in counts
     ]
     bars: list[Bar] = []
     for first, stop, level in _runs(levels, 1):
@@ -263,7 +322,14 @@ def strip(
     return Strip(
         tuple(bars),
         tuple(min(at, seconds) * scale for at in pauses),
+        None if entered is None else _inside(entered * scale),
+        None if left is None else _inside(left * scale),
     )
+
+
+def _inside(x: float) -> float:
+    """A mark's place on the strip, kept clear of its ends to be seen."""
+    return min(max(x, 3.0), STRIP_WIDTH - 3.0)
 
 
 def _runs(counts: Sequence[int], least: int) -> Iterator[tuple[int, int, int]]:
@@ -323,6 +389,8 @@ class Visit:
         replayed: The stretches played more than once, most first, as
             "1:00:10:00–1:00:14:00 ×3"; at most three.
         paused: The timecodes it was paused at, in order; at most five.
+        events: What happened, in order, as sentences: "Skipped from
+            1:00:04:00 to 1:00:50:00, 2:02 in".
     """
 
     view: models.ReviewView
@@ -333,6 +401,7 @@ class Visit:
     strip: Strip | None = None
     replayed: tuple[str, ...] = ()
     paused: tuple[str, ...] = ()
+    events: tuple[str, ...] = ()
 
 
 @dataclasses.dataclass(frozen=True)
@@ -380,9 +449,31 @@ def visits(
     return [_visit(view, clock_) for view in version.review_views.all()]
 
 
+def _sentence(event: Sequence[Any], clock_: _Clock) -> str:
+    """One event as the cue page lists it."""
+    kind, when, frame, *rest = event
+    into = f", {clock(int(when))} in"
+    if kind == "seek" and rest:
+        skip = f"{clock_.frame(frame)} to {clock_.frame(rest[0])}"
+        return f"Skipped from {skip}{into}"
+    words = {
+        "play": "Played from",
+        "pause": "Paused at",
+        "end": "Reached the end at",
+    }
+    return f"{words.get(kind, kind.title())} {clock_.frame(frame)}{into}"
+
+
+def _entered(view: models.ReviewView) -> int | None:
+    """The frame the video was first played from, if it was."""
+    return next((event[2] for event in view.events if event[0] == "play"), None)
+
+
 def _visit(view: models.ReviewView, clock_: _Clock) -> Visit:
     """One visit as the cue page lists it."""
     counts = list(view.seconds)
+    first = _entered(view)
+    nominal = clock_.rate.nominal
     return Visit(
         view,
         clock(view.played),
@@ -391,14 +482,17 @@ def _visit(view: models.ReviewView, clock_: _Clock) -> Visit:
         _seen(counts, view.length),
         strip(
             counts,
-            [frame / clock_.rate.nominal for frame in view.pauses],
+            [frame / nominal for frame in view.pauses],
             view.length,
+            entered=None if first is None else first / nominal,
+            left=None if view.left is None else view.left / nominal,
         ),
         tuple(
             f"{clock_.span(first, stop)} ×{times}"
             for first, stop, times in _replays(counts)[:3]
         ),
         tuple(clock_.frame(frame) for frame in view.pauses[:5]),
+        tuple(_sentence(event, clock_) for event in view.events),
     )
 
 

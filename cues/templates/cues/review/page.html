@@ -81,7 +81,11 @@
             <svg class="icon icon--solid review-controls__pause" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5.5 4h3v12h-3z M11.5 4h3v12h-3z"/></svg>
           </button>
           <span class="review-audio__label">Audio Only</span>
-          <div class="review-scrub">
+          <div class="review-scrub{% if audio_wave %} review-scrub--wave{% endif %}">
+            {% if audio_wave %}
+              {{ audio_wave|json_script:"review-audio-peaks" }}
+              <canvas class="review-scrub__wave" id="review-audio-wave" aria-hidden="true"></canvas>
+            {% endif %}
             <input class="review-scrub__range" id="review-audio-seek" type="range" min="0" max="0" step="0.01" value="0" aria-label="Position in the audio">
           </div>
           <output class="review-audio__time tc" id="review-audio-time" aria-label="Time in the audio" aria-live="off">0:00 / 0:00</output>

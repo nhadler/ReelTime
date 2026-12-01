@@ -1,5 +1,5 @@
 # Sends push notifications (Notifications in the profile menu) every few
-# seconds. Runs as the same dynamic user as the web service so it reads
+# seconds, and reads review Audio Links once each for their waveforms. Runs as the same dynamic user as the web service so it reads
 # the same database and VAPID key. Install steps: deploy/README.md.
 [Unit]
 Description=ReelTime push notifications
@@ -20,6 +20,11 @@ EnvironmentFile=/etc/reeltime/reeltime.env
 Environment=DJANGO_SETTINGS_MODULE=reeltime.settings.prod
 Environment=REELTIME_DATA_DIR=%S/reeltime
 Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+# Audio Links are downloaded here to be read, then deleted: on disk,
+# since a tmpfs /tmp would count against MemoryMax.
+CacheDirectory=reeltime-push
+CacheDirectoryMode=0700
+Environment=TMPDIR=%C/reeltime-push
 LoadCredential=secret_key:/etc/reeltime/secret_key
 LoadCredential=oidc_client_secret:/etc/reeltime/oidc_client_secret
 Environment=REELTIME_SECRET_KEY_FILE=%d/secret_key

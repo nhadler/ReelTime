@@ -659,6 +659,45 @@ if (audio) {
     const whole = Number.isFinite(seconds) ? Math.floor(seconds) : 0;
     return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
   };
+  // The file's waveform, when the server has read it: drawn under the
+  // slider, the part played in the accent colour. Heights follow the
+  // square root of each peak, so a film mix's quiet stretches still
+  // show beside its loud ones.
+  const wave = document.getElementById('review-audio-wave');
+  const peaks = wave
+    ? JSON.parse(document.getElementById('review-audio-peaks').textContent)
+    : [];
+  const loudest = Math.max(1, ...peaks);
+  const drawWave = () => {
+    const ratio = window.devicePixelRatio || 1;
+    const width = Math.round(wave.clientWidth * ratio);
+    const height = Math.round(wave.clientHeight * ratio);
+    if (!width || !height) {
+      return;
+    }
+    if (wave.width !== width || wave.height !== height) {
+      wave.width = width;
+      wave.height = height;
+    }
+    const style = getComputedStyle(wave);
+    const played = style.getPropertyValue('--wave-played').trim();
+    const waiting = style.getPropertyValue('--wave-waiting').trim();
+    const done = audio.duration ? audio.currentTime / audio.duration : 0;
+    const bar = Math.max(1, Math.round(2 * ratio));
+    const step = bar + Math.max(1, Math.round(ratio));
+    const count = Math.floor(width / step);
+    const pen = wave.getContext('2d');
+    pen.clearRect(0, 0, width, height);
+    for (let i = 0; i < count; i++) {
+      const peak = peaks[Math.floor((i / count) * peaks.length)] / loudest;
+      const tall = Math.max(ratio * 1.5, Math.sqrt(peak) * height * 0.92);
+      pen.fillStyle = (i + 0.5) / count <= done ? played : waiting;
+      pen.fillRect(i * step, (height - tall) / 2, bar, tall);
+    }
+  };
+  if (wave) {
+    new ResizeObserver(drawWave).observe(wave);
+  }
   const showAudio = () => {
     if (Number.isFinite(audio.duration)) {
       audioSeek.max = String(audio.duration);
@@ -667,6 +706,9 @@ if (audio) {
     const text = `${clock(audio.currentTime)} / ${clock(audio.duration)}`;
     audioTime.value = text;
     audioSeek.setAttribute('aria-valuetext', text);
+    if (wave) {
+      drawWave();
+    }
   };
   const audioBroken = () => {
     document.getElementById('review-audio-error').hidden = false;
@@ -697,6 +739,9 @@ if (audio) {
   video.addEventListener('play', () => audio.pause());
   audioSeek.addEventListener('input', () => {
     audio.currentTime = Number(audioSeek.value);
+    if (wave) {
+      drawWave();
+    }
   });
   document.getElementById('review-audio-play').addEventListener('click', () => {
     if (audio.paused) {
@@ -734,6 +779,24 @@ if (config.visit) {
   // has stopped, by when a click on a comment has already moved it, so
   // this, at most a quarter of a second out, is where it stopped.
   let playingAt = null;
+  // What happened since the last report: "kind:t:frame" or, for a
+  // skip, "seek:t:frame:to"; t is seconds since the page opened.
+  let events = [];
+  const opened = performance.now();
+  /**
+   * Notes something that happened at a frame of the video.
+   * @param {string} kind
+   * @param {number} frame
+   * @param {number=} to Where a skip went.
+   */
+  const noted = (kind, frame, to) => {
+    const when = Math.round((performance.now() - opened) / 1000);
+    const parts = [kind, when, Math.max(0, Math.round(frame))];
+    if (to !== undefined) {
+      parts.push(Math.max(0, Math.round(to)));
+    }
+    events.push(parts.join(':'));
+  };
   // What the last report said, so one with nothing new isn't sent.
   let lastSent = '';
   /** Adds the time since the last look, if anything was playing. */
@@ -761,8 +824,16 @@ if (config.visit) {
     if (navigator.maxTouchPoints > 1) {
       sent.set('touch', '1');
     }
+    if (playingAt !== null) {
+      sent.set('left', String(playingAt));
+    }
     const said = sent.toString();
-    if (said === lastSent && !seconds.length && !pauses.length) {
+    if (
+      said === lastSent &&
+      !seconds.length &&
+      !pauses.length &&
+      !events.length
+    ) {
       return;
     }
     lastSent = said;
@@ -772,8 +843,12 @@ if (config.visit) {
     if (pauses.length) {
       sent.set('pauses', pauses.join(','));
     }
+    if (events.length) {
+      sent.set('events', events.join(','));
+    }
     seconds = [];
     pauses = [];
+    events = [];
     // keepalive: it still goes when the page is being closed.
     fetch(config.watchingUrl, {
       method: 'POST',
@@ -802,15 +877,22 @@ if (config.visit) {
       second = now;
     }
   });
-  // A jump starts a new pass: the second landed on counts again.
+  // A jump starts a new pass: the second landed on counts again. One
+  // made while playing is a skip, from where it was to where it went.
   video.addEventListener('seeking', () => {
     second = null;
+    if (!video.paused && playingAt !== null) {
+      noted('seek', playingAt, position());
+    }
   });
+  video.addEventListener('play', () => noted('play', position()));
   video.addEventListener('pause', () => {
     if (!video.ended && playingAt !== null) {
       pauses.push(playingAt);
+      noted('pause', playingAt);
     }
   });
+  video.addEventListener('ended', () => noted('end', position()));
   setInterval(() => {
     if (document.visibilityState === 'visible') {
       report();

@@ -133,7 +133,8 @@ overwriting an existing one, and installs:
   and a strict sandbox (`systemd-analyze security` rates it 1.5, "OK").
 - `reeltime-push.service`: `reeltime push`, which sends notifications
   to phones and browsers every few seconds (Notifications in the profile
-  menu).
+  menu), and reads each review Audio Link from Dropbox once to draw its
+  waveform.
 - `reeltime-snapshot.service` + `.timer`: `reeltime nightly` at 03:00
   local time, catching up after downtime.
 

@@ -21,6 +21,7 @@ import pytest
 
 from accounts import audit
 from accounts import models
+from cues.services import waveforms
 from notifications import outbox
 from reeltime import maintenance
 
@@ -174,11 +175,14 @@ def test_scheduler_stops_on_sigterm() -> None:
 
     out = io.StringIO()
     sent: list[threading.Event] = []
+    read: list[threading.Event] = []
     with (
         mock.patch.object(maintenance, "run_forever", fake_run_forever),
         mock.patch.object(outbox, "run", sent.append),
+        mock.patch.object(waveforms, "run", read.append),
     ):
         call_command("run_scheduler", stdout=out)
     assert sent[0].is_set()  # notifications stop with the scheduler
+    assert read == sent  # so does reading waveforms
     assert "nightly at 3:00 UTC" in out.getvalue()
     assert "Scheduler stopped." in out.getvalue()

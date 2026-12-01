@@ -138,6 +138,11 @@ class ReviewView(models.Model):
     length = models.PositiveIntegerField(null=True, blank=True)
     # The browser and device, e.g. "Safari on iPhone" (cues.useragents).
     device = models.CharField(max_length=60, blank=True)
+    # What happened, in order: [kind, seconds into the visit, frame, and
+    # for a skip the frame it went to]; kind is play, pause, seek or end.
+    events = models.JSONField(default=list, blank=True)
+    # The frame the video was last seen playing at: where they stopped.
+    left = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         verbose_name = "review view"
@@ -146,3 +151,29 @@ class ReviewView(models.Model):
     def __str__(self) -> str:
         """Returns who watched what."""
         return f"{self.name} watched {self.version}"
+
+
+class AudioWaveform(models.Model):
+    """A Dropbox audio file's waveform, read once, for the review page.
+
+    Keyed by the link, not the version: a link used on several versions
+    is read once, and versions (and their history) stay as they are. A
+    record, made and filled by the scheduler (cues.services.waveforms).
+    """
+
+    # The Audio Link as it was pasted.
+    link = models.CharField(max_length=1024, unique=True)
+    # How loud each stretch is, from 0 to 255, evenly along the file.
+    peaks = models.JSONField(default=list, blank=True)
+    duration_ms = models.PositiveIntegerField(null=True, blank=True)
+    measured_at = models.DateTimeField(null=True, blank=True)
+    # Why it couldn't be read; tried again only when asked.
+    error = models.CharField(max_length=200, blank=True)
+    tried_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "audio waveform"
+
+    def __str__(self) -> str:
+        """Returns the link it's for."""
+        return f"Waveform of {self.link[:60]}"

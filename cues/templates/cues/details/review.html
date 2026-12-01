@@ -23,6 +23,13 @@
         {% else %}
           The audio plays once File Link has a video.
         {% endif %}
+        {% if audio_wave == "ready" %}
+          Its waveform is ready.
+        {% elif audio_wave == "waiting" %}
+          Its waveform appears in a minute or so.
+        {% elif audio_wave %}
+          <span class="cue-review__warn">No waveform: {{ audio_wave }}</span>
+        {% endif %}
       {% endif %}
     </p>
   {% endif %}
@@ -83,11 +90,20 @@
               <tr class="cue-review__visit-detail">
                 <td colspan="7">
                   {% include "cues/details/watch_strip.html" with strip=visit.strip label="Where "|add:visit.view.name|add:" played the video" %}
+                  {% if visit.strip.entered is not None or visit.strip.left is not None %}
+                    <p class="cue-review__marks">The dashed mark is where they started, the solid one where they stopped; short ticks are pauses.</p>
+                  {% endif %}
                   {% if visit.replayed or visit.paused %}
                     <dl class="cue-review__moments">
                       {% if visit.replayed %}<div><dt>Replayed</dt>{% for each in visit.replayed %}<dd class="tc">{{ each }}</dd>{% endfor %}</div>{% endif %}
                       {% if visit.paused %}<div><dt>Paused At</dt>{% for each in visit.paused %}<dd class="tc">{{ each }}</dd>{% endfor %}</div>{% endif %}
                     </dl>
+                  {% endif %}
+                  {% if visit.events %}
+                    <details class="cue-review__events">
+                      <summary>Show What Happened ({{ visit.events|length }})</summary>
+                      <ol>{% for event in visit.events %}<li>{{ event }}</li>{% endfor %}</ol>
+                    </details>
                   {% endif %}
                 </td>
               </tr>

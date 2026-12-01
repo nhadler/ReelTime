@@ -46,6 +46,7 @@ from cues import timecode
 from cues.services import activity
 from cues.services import review
 from cues.services import review_views
+from cues.services import waveforms
 from cues.views import fragments
 from reeltime import net
 
@@ -191,6 +192,9 @@ def _context(
         "max_body": review.MAX_BODY,
         "comments_url": reverse("cues:review_comments", args=[link.token]),
         "stamp": review.stamp(link, shown.version),
+        "audio_wave": waveforms.peaks_for(shown.version.audio_link)
+        if shown.audio
+        else [],
     }
 
 
@@ -340,8 +344,10 @@ def watching(request: HttpRequest, token: str) -> HttpResponse:
 
     Seconds played, the furthest frame, the seconds of video that played
     since the last report and the frames it was paused at (each a
-    comma-separated list), the video's length in seconds, and whether
-    the screen is a touch screen.
+    comma-separated list), the video's length in seconds, whether the
+    screen is a touch screen, what happened (events: "kind:t:frame" or
+    "seek:t:frame:to", comma-separated) and the frame it was last seen
+    playing at (left).
     """
     link = review.find(token)
     if link is None or _locked(request, link):
@@ -355,8 +361,26 @@ def watching(request: HttpRequest, token: str) -> HttpResponse:
         pauses=_counts(request.POST.get("pauses", "")),
         length=_count(request.POST.get("length", "")),
         touch=request.POST.get("touch") == "1",
+        events=_events(request.POST.get("events", "")),
+        left=_count(request.POST.get("left", "")),
     )
     return _private(HttpResponse(status=204 if known else 404))
+
+
+def _events(text: str) -> list[list[Any]]:
+    """Posted events as [kind, numbers…], skipping what doesn't parse.
+
+    At most as many as one visit keeps.
+    """
+    found: list[list[Any]] = []
+    for part in text.split(",", review_views.MAX_EVENTS)[
+        : review_views.MAX_EVENTS
+    ]:
+        kind, *numbers = part.split(":")[:4]
+        counts = [_count(number) for number in numbers]
+        if kind in review_views.EVENT_KINDS and counts and None not in counts:
+            found.append([kind, *counts])
+    return found
 
 
 def _frame(text: str) -> int | None:
@@ -516,6 +540,9 @@ def panel_context(
         "file_link": version.file_link.strip() if version else "",
         "audio_link": version.audio_link.strip() if version else "",
         "audio_playable": bool(version and review.play_url(version.audio_link)),
+        "audio_wave": waveforms.status(version.audio_link)
+        if version and review.play_url(version.audio_link)
+        else "",
         "file_url": _web_link(version.file_link) if version else "",
         "review_notes": review.note_counts(version) if version else (0, 0),
         "review_visits": review_views.visits(link, version) if version else [],

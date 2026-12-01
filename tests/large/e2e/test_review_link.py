@@ -507,7 +507,7 @@ def test_watching_is_recorded(
     page.goto(f"{app}/auth/login/")
     for _ in range(50):
         visit.refresh_from_db()
-        if visit.played and visit.seconds:
+        if visit.played and visit.seconds and len(visit.events) >= 3:
             break
         page.wait_for_timeout(100)
     assert visit.played >= 1
@@ -516,6 +516,11 @@ def test_watching_is_recorded(
     assert visit.seconds[0] == 2 and visit.seconds[1] >= 1
     assert visit.length == 3
     assert len(visit.pauses) == 1 and visit.pauses[0] >= 12
+    # In order: played from the start, paused, played from the start
+    # again (moving it while paused isn't a skip); it stopped near 0.6 s.
+    assert [event[0] for event in visit.events][:3] == ["play", "pause", "play"]
+    assert visit.events[0][2] == 0 and visit.events[1][2] >= 12
+    assert visit.left is not None and 0 < visit.left < 24
 
 
 def _at_frame_five(page: Any, app: str) -> Callable[[int], str]:

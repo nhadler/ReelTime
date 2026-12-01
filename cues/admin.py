@@ -428,3 +428,16 @@ class ChangeSetAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
     ) -> bool:
         """They are a record; editing would break undo."""
         return False
+
+
+@admin.register(models.AudioWaveform)
+class AudioWaveformAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+    """Audio Links' waveforms, read once by the scheduler."""
+
+    list_display = ("link", "duration_ms", "measured_at", "error")
+    exclude = ("peaks",)
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        """Waveforms are read by the scheduler."""
+        del request
+        return False

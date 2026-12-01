@@ -1,3 +1,4 @@
+# pylint: disable=too-many-lines  # the model is one file on purpose
 """Domain model.
 
 Two rules carry the design:
@@ -985,6 +986,7 @@ from cues.lists import ThemeOption as ThemeOption  # noqa: E402
 from cues.lists import VersionTheme as VersionTheme  # noqa: E402
 from cues.notes import NoteKind as NoteKind  # noqa: E402
 from cues.notes import ProjectNote as ProjectNote  # noqa: E402
+from cues.review import AudioWaveform as AudioWaveform  # noqa: E402
 from cues.review import ReviewComment as ReviewComment  # noqa: E402
 from cues.review import ReviewLink as ReviewLink  # noqa: E402
 from cues.review import ReviewView as ReviewView  # noqa: E402

@@ -31,6 +31,7 @@ from django.utils import timezone
 from accounts import audit
 from cues.exporters import backup
 from cues.services import agenda
+from cues.services import waveforms
 from reeltime import updates
 
 _LOGGER = logging.getLogger(__name__)
@@ -237,6 +238,8 @@ def nightly(now: datetime.datetime) -> NightlyResult:
     # The schedule's plan for the day, kept so split cues in progress
     # know what's left (cues.services.agenda.record).
     agenda.nightly(timezone.localdate(now))
+    # Waveforms of Audio Links no version uses any more.
+    waveforms.prune()
     updates.check()
     result = NightlyResult(path, backup_path, purged, sessions)
     _LOGGER.info(

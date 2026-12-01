@@ -5,6 +5,7 @@ import io
 import json
 import os
 import signal
+import threading
 from unittest import mock
 
 from django.contrib.auth import get_user_model
@@ -17,6 +18,7 @@ from accounts.models import AuditAction
 from accounts.models import AuditEvent
 from accounts.models import Role
 from accounts.models import User
+from cues.services import waveforms
 from notifications import keys
 from notifications import outbox
 from notifications.models import PushDevice
@@ -211,6 +213,11 @@ def test_the_push_command_runs_until_sigterm() -> None:
         assert stop.is_set()  # type: ignore[attr-defined]
 
     out = io.StringIO()
-    with mock.patch.object(outbox, "run", fake_run):
+    read: list[threading.Event] = []
+    with (
+        mock.patch.object(outbox, "run", fake_run),
+        mock.patch.object(waveforms, "run", read.append),
+    ):
         call_command("push", stdout=out)
     assert "Stopped sending notifications." in out.getvalue()
+    assert read[0].is_set()  # waveforms stop being read too

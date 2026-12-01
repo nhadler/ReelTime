@@ -193,9 +193,10 @@ def test_the_page_reports_which_seconds_played_and_where_it_paused(
     )
     watched = review_views.watched(link, version)
     assert watched.replayed == (("1:00:12:00–1:00:15:00", "Dana ×3, Pat ×3"),)
-    # Shaded against the most played second (second 2: 5 plays).
+    # Shaded against the most played second (second 2: 5 plays), in
+    # seven steps: 2 plays is 3, 5 is 7, 4 is 6, 3 is 5, 1 is 2.
     assert watched.strip is not None
-    assert [each.level for each in watched.strip.bars] == [2, 4, 3, 2, 1]
+    assert [each.level for each in watched.strip.bars] == [3, 7, 6, 5, 3, 2]
     # The cue page shows both, with the timecodes.
     panel = (
         role_client(Role.EDITOR)

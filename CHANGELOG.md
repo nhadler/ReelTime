@@ -6,6 +6,18 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Review links**: the Audio Only player shows the file's waveform,
+  played part in green; click or drag on it to move. ReelTime reads an
+  Audio Link's file once in the background (MP3, WAV, AIFF or FLAC)
+  and keeps only the waveform, not the audio. The cue page says when
+  it's ready.
+- **Views** on a review link marks where each visit started and stopped
+  on its strip, and **Show What Happened** lists its plays, pauses and
+  skips in order. Strips now have seven shades instead of four, so a
+  stretch watched many times stands out.
+
 ### Changed
 
 - **Notifications**: when a push service refuses a notification, the log

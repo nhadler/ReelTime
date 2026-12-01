@@ -9,6 +9,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
+from cues.services import waveforms
 from notifications import outbox
 from reeltime import maintenance
 from reeltime import updates
@@ -38,6 +39,11 @@ class Command(BaseCommand):
             target=outbox.run, args=(stop,), name="notifications", daemon=True
         )
         sender.start()
+        # Audio Links are read for their waveforms, one at a time.
+        reader = threading.Thread(
+            target=waveforms.run, args=(stop,), name="waveforms", daemon=True
+        )
+        reader.start()
         updates.check()  # so admins hear of a release before the first night
         maintenance.run_forever(
             clock=timezone.now,
@@ -48,4 +54,5 @@ class Command(BaseCommand):
         # However the loop ended, the sender stops with it.
         stop.set()
         sender.join(timeout=15)
+        reader.join(timeout=15)
         self.stdout.write("Scheduler stopped.")
