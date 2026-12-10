@@ -6,6 +6,11 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Runs on Django 6.1.4 and gunicorn 27; the notes editor on TipTap
+  3.35.
+
 ## [2.11.1] - 2026-12-01
 
 ### Fixed
