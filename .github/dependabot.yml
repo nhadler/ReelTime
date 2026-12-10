@@ -16,6 +16,11 @@ updates:
     groups:
       frontend-tooling:
         patterns: ['*']
+    ignore:
+      # @tiptap/markdown requires marked 17; a newer major would put a
+      # second copy of marked in the editor bundle.
+      - dependency-name: marked
+        update-types: ['version-update:semver-major']
   - package-ecosystem: docker
     directory: /
     schedule:
