@@ -20,6 +20,10 @@
  * video; playing one pauses the other, and a comment made while
  * listening to the audio is about the whole cue.
  *
+ * Choosing another version keeps the timecode on screen: the link
+ * carries it after its '#', and the page it opens takes it off its
+ * address again.
+ *
  * This script runs after the video has started loading, so whatever it
  * listens for (the length arriving, an error) may already have happened:
  * each is also checked once at the end.
@@ -47,6 +51,9 @@ let listening = false;
 let pinned = null;
 // Whether the comment form, or the comment's marker, has the keyboard.
 let writing = false;
+// The timecode (in frames since 00:00:00:00) the page was opened at from
+// another version, until the video's length is known.
+let arriving = null;
 // For each timed comment in the list, its stretch drawn on the track,
 // or null for a comment at one frame.
 let stretches = [];
@@ -326,6 +333,14 @@ function sized() {
     return;
   }
   seek.max = String(lastFrame());
+  // Where this version's video has the timecode it was chosen at.
+  if (arriving !== null) {
+    const frame = arriving - config.firstFrame;
+    arriving = null;
+    if (frame > 0 && frame <= lastFrame()) {
+      pending ??= frame;
+    }
+  }
   drawMarks();
   if (pending !== null) {
     const frame = pending;
@@ -467,6 +482,25 @@ document.addEventListener('keydown', (event) => {
     action();
   }
 });
+
+// Another version opens at the timecode on screen, however its link is
+// opened: clicked, or in a new tab with the middle button or the menu.
+const VERSION_LINKS = '.review-versions__item:not([aria-current])';
+for (const name of ['click', 'auxclick', 'contextmenu']) {
+  document.addEventListener(name, (event) => {
+    const link = event.target.closest?.(VERSION_LINKS);
+    if (link && known()) {
+      link.hash = `at=${config.firstFrame + (pending ?? position())}`;
+    }
+  });
+}
+const place = /^#at=(\d+)$/.exec(window.location.hash);
+if (place) {
+  arriving = Number(place[1]);
+  // Off the address, so a reload or a copied link starts as usual.
+  const {pathname, search} = window.location;
+  window.history.replaceState(null, '', pathname + search);
+}
 
 // Comments: go to one's frame; redraw the marks when the list changes.
 list.addEventListener('click', (event) => {

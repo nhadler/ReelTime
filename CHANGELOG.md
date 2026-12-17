@@ -6,6 +6,17 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Review links**: choosing another version keeps the timecode on
+  screen instead of starting from the beginning.
+
+### Fixed
+
+- A web worker due for its routine restart could be killed while it
+  waited for an open connection. It now stops waiting after 20 seconds,
+  before gunicorn's 30-second limit.
+
 ## [2.11.3] - 2026-12-17
 
 ### Changed

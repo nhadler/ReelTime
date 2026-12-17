@@ -81,6 +81,11 @@ Then the video with its timecode, and the comments beside it. Space plays
 and pauses, the arrow keys step one frame, J and L jump five seconds, F
 is full screen and M mutes.
 
+With more than one version, choosing another keeps the timecode on
+screen, so you can compare the same moment in both. A
+version whose video doesn't reach that timecode starts from its
+beginning.
+
 Typing a comment pauses the video. The comment is about the frame on
 screen, shown as **At** with its timecode; untick **At** for a comment
 on the whole cue. Enter sends it.

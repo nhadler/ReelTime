@@ -76,7 +76,7 @@ def _ready(page: Any) -> None:
     A test types faster than anyone could: before then Enter would only
     break the line, and Send would post the form the plain way.
     """
-    page.wait_for_url("**/review/*/")
+    page.wait_for_url(re.compile(r"/review/[^/]+/(\?v=.*)?$"))
     page.wait_for_load_state("load")
     expect(page.locator("#review-time")).not_to_be_empty()
 
@@ -716,3 +716,65 @@ def test_the_cue_page_shows_where_the_video_played(
     expect(views.locator(".watch-strip")).to_have_count(3)
     expect(views).to_contain_text("Paused At")
     axe("views", within=".cue-review__views")
+
+
+def _two_versions(page: Any, app: str) -> tuple[models.CueVersion, Any]:
+    """A cue with v1 and v2, v2's video ten frames later into the
+    picture, watched at v1; returns v1 and a timecode for a frame of v1.
+    """
+    cue = _cue_with_video()
+    first = cue.versions.get()
+    start = first.tc_in if first.tc_in is not None else cue.tc_in
+    assert start is not None
+    first.tc_in = start
+    first.save()
+    models.CueVersion.objects.create(
+        cue=cue, label="v2", tc_in=start + 10, file_link=FILE_LINK
+    )
+    link = review.create(cue, None)
+    _dropbox(page)
+    _watch(page, f"{app}/review/{link.token}/")
+    page.goto(f"{app}/review/{link.token}/?v=v1")
+    _ready(page)
+    expect(page.locator("#review-seek")).not_to_have_attribute("max", "0")
+
+    def tc(frames: int) -> str:
+        return timecode.format_timecode(start + frames, cue.project.rate)
+
+    return first, tc
+
+
+def _choose(page: Any, label: str) -> None:
+    page.get_by_role("link", name=label).click()
+    page.wait_for_url(f"**/?v={label}")
+    _ready(page)
+
+
+def test_another_version_opens_at_the_same_timecode(
+    page: Any, app: str, csp_violations: list[str]
+) -> None:
+    del csp_violations
+    first, tc = _two_versions(page, app)
+    readout = page.locator("#review-time")
+    seek = page.locator("#review-seek")
+    seek.fill("40")
+    expect(readout).to_have_text(tc(40))
+
+    # v2 opens at the same timecode: frame 30 of its video, which starts
+    # ten frames later.
+    _choose(page, "v2")
+    expect(readout).to_have_text(tc(40))
+    expect(seek).to_have_value("30")
+    expect(page).not_to_have_url(re.compile("#"))
+    # Landing there isn't reported as watching.
+    view = models.ReviewView.objects.filter(version=first).get()
+    assert not view.events
+
+    # A reload starts as usual.
+    page.reload()
+    _ready(page)
+    expect(readout).to_have_text(tc(10))
+    # So does a version whose video doesn't reach the timecode.
+    seek.fill("70")
+    _choose(page, "v1")
+    expect(readout).to_have_text(tc(0))
