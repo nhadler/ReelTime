@@ -19,6 +19,9 @@ case "${1:-web}" in
     reeltime snapshot --before-migrate
     reeltime migrate --noinput
     reeltime createcachetable
+    # A worker being replaced waits --graceful-timeout for its open
+    # connections; gunicorn kills one that's silent for 30 seconds (its
+    # --timeout), so the wait has to be the shorter.
     exec gunicorn reeltime.asgi:application \
       --worker-class asgi \
       --bind 0.0.0.0:8000 \
@@ -26,6 +29,7 @@ case "${1:-web}" in
       --worker-tmp-dir /dev/shm \
       --max-requests 1000 \
       --max-requests-jitter 100 \
+      --graceful-timeout 20 \
       --access-logfile - \
       --error-logfile - \
       --forwarded-allow-ips "" \
