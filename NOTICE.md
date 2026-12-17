@@ -9,7 +9,7 @@ licences. Licence texts are included alongside the files.
 | What | Where | Licence |
 |---|---|---|
 | [htmx](https://htmx.org) 2.0.11 | `cues/static/cues/vendor/htmx.min.js` | 0BSD (`htmx.LICENSE`) |
-| [AG Grid Community](https://www.ag-grid.com) 36.3.0 | `cues/static/cues/vendor/ag-grid-community.min.js` | MIT (`ag-grid-community.LICENSE`) |
+| [AG Grid Community](https://www.ag-grid.com) 37.0.0 | `cues/static/cues/vendor/ag-grid-community.min.js` | MIT (`ag-grid-community.LICENSE`) |
 | [IBM Plex Sans](https://github.com/IBM/plex) | `cues/static/cues/vendor/ibm-plex-sans-*.woff2` | SIL OFL 1.1 (`ibm-plex-sans.LICENSE`) |
 | [IBM Plex Mono](https://github.com/IBM/plex) | `cues/static/cues/vendor/ibm-plex-mono-*.woff2` | SIL OFL 1.1 (`ibm-plex-mono.LICENSE`) |
 | RapidCue cue sheet template (2016 v3) | `cues/exporters/cue_sheet/rapidcue_template.xlsx` | ASCAP and BMI's published template, included unchanged so exports match what RapidCue accepts |

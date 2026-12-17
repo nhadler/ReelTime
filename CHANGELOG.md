@@ -6,6 +6,11 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The cue grid runs on AG Grid 37. A note's hover card opens beside its
+  cell rather than at the pointer.
+
 ## [2.11.2] - 2026-12-10
 
 ### Changed

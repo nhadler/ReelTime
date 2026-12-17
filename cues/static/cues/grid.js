@@ -2521,6 +2521,30 @@ function isPageShortcut(params) {
 }
 
 /**
+ * Whether a key pressed on a cell selects or deselects its cue: Space,
+ * unless the cell is being edited or has its own use for it (a checkbox
+ * or a button). AG Grid does this only when clicking a row selects it.
+ * @param {!Object} params AG Grid cell key event.
+ * @return {boolean}
+ */
+function isSelectKey(params) {
+  const {event, data, column} = params;
+  return (
+    event?.key === ' ' &&
+    !event.repeat &&
+    !event.shiftKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    !data?._group &&
+    column?.getColId() !== SELECTION_COLUMN &&
+    column?.getColDef().cellDataType !== 'boolean' &&
+    !event.target.closest('button, input, select, textarea') &&
+    api.getEditingCells().length === 0
+  );
+}
+
+/**
  * Opens a toolbar menu (closing the others), or closes it if open.
  * @param {!HTMLDetailsElement} menu
  */
@@ -2918,9 +2942,15 @@ async function start() {
     tooltipShowDelay: 400,
     // The pointer can move onto a notes card to scroll it.
     tooltipInteraction: true,
-    // Enter on a notes cell opens it in the notes panel.
+    // Enter on a notes cell opens it in the notes panel; Space on any
+    // cell but a checkbox's own selects the cue.
     onCellKeyDown: (params) => {
       const field = params.column?.getColId();
+      if (isSelectKey(params)) {
+        params.event.preventDefault(); // Space would scroll the grid
+        params.node.setSelected(!params.node.isSelected());
+        return;
+      }
       if (
         params.event?.key === 'Enter' &&
         !params.data?._group &&

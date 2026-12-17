@@ -5,6 +5,7 @@ active eye all sit at the top of the row then, not some at the top and
 some in the middle.
 """
 
+import re
 from typing import Any
 
 from playwright.sync_api import expect
@@ -109,3 +110,33 @@ def test_no_pin_sticks_for_a_column_pinned_by_default(
     header.click(button="right")
     expect(no_pin).to_be_disabled()
     expect(page.get_by_role("menuitem", name="Pin Left")).to_be_enabled()
+
+
+def test_space_selects_the_cue_whose_cell_is_focused(
+    page: Any, app: str, sign_in_as: SignInAs, csp_violations: list[str]
+) -> None:
+    del csp_violations
+    project = demo.build_demo().project
+    cue = project.cues.get(number="1m01")
+    sign_in_as("Casey Composer")
+    page.goto(f"{app}/projects/{project.pk}/")
+    expect(page.locator("#cue-grid[data-ready=true]")).to_be_attached()
+    row = page.locator(f".ag-row[row-id='{cue.pk}']")
+    selected = page.locator(".ag-row-selected")
+    row.locator("[col-id=version]").click()
+    expect(selected).to_have_count(0)
+    page.keyboard.press("Space")
+    expect(selected).to_have_count(1)
+    expect(row).to_have_class(re.compile("ag-row-selected"))
+    page.keyboard.press("Space")
+    expect(selected).to_have_count(0)
+    # The row's own checkbox still takes Space once, not twice.
+    row.locator(".ag-selection-checkbox input").focus()
+    page.keyboard.press("Space")
+    expect(selected).to_have_count(1)
+    # In a cell being edited, Space is text.
+    row.locator("[col-id=title]").dblclick()
+    expect(row.locator("[col-id=title] input")).to_be_focused()
+    page.keyboard.press("Space")
+    expect(selected).to_have_count(1)
+    page.keyboard.press("Escape")
