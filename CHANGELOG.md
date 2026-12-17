@@ -6,6 +6,8 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.11.3] - 2026-12-17
+
 ### Changed
 
 - The cue grid runs on AG Grid 37. A note's hover card opens beside its
@@ -697,7 +699,8 @@ The first public release.
   `ghcr.io/nhadler/reellife` with an SBOM and build provenance, Docker
   Compose, and a systemd + uv install.
 
-[Unreleased]: https://github.com/nhadler/reeltime/compare/v2.11.2...HEAD
+[Unreleased]: https://github.com/nhadler/reeltime/compare/v2.11.3...HEAD
+[2.11.3]: https://github.com/nhadler/reeltime/compare/v2.11.2...v2.11.3
 [2.11.2]: https://github.com/nhadler/reeltime/compare/v2.11.1...v2.11.2
 [2.11.1]: https://github.com/nhadler/reeltime/compare/v2.11.0...v2.11.1
 [2.11.0]: https://github.com/nhadler/reeltime/compare/v2.10.0...v2.11.0
