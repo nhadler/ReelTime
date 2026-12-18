@@ -55,10 +55,10 @@
 
     {% if rows %}
       <div class="import-selection" role="group" aria-label="Select rows to import">
-        <button class="button button--quiet button--small" type="button" data-import-select="all">Select all</button>
-        <button class="button button--quiet button--small" type="button" data-import-select="none">Select none</button>
-        {% if counts.new %}<button class="button button--quiet button--small" type="button" data-import-select="new">New only</button>{% endif %}
-        {% if counts.update %}<button class="button button--quiet button--small" type="button" data-import-select="update">Updates only</button>{% endif %}
+        <button class="button button--quiet button--small" type="button" data-import-select="all">Select All</button>
+        <button class="button button--quiet button--small" type="button" data-import-select="none">Select None</button>
+        {% if counts.new %}<button class="button button--quiet button--small" type="button" data-import-select="new">New Only</button>{% endif %}
+        {% if counts.update %}<button class="button button--quiet button--small" type="button" data-import-select="update">Updates Only</button>{% endif %}
       </div>
       <div class="table-scroll import__table-wrap">
         <table class="table import-table">

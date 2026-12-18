@@ -631,7 +631,7 @@ function openDetails() {
  */
 async function openCue(id) {
   while (saving.size) {
-    await Promise.all(saving.values());
+    await Promise.allSettled(saving.values());
   }
   if (recovery.firstElementChild) {
     recovery.querySelector('button').focus();
@@ -2191,14 +2191,15 @@ async function saveOne(id, edit) {
 
 function offerRecovery(row, {field, value}, reason, restored) {
   const text = shownValue(field, value);
-  const message = `${reason} ${row.number} ${columnMeta[field]?.label ?? field} (you typed “${text}”)`;
+  const what = `${row.number} ${columnMeta[field]?.label ?? field} (you typed “${text}”)`;
+  const message = restored
+    ? `${reason} ${what} is back to its saved value.`
+    : `${reason} ${what} is not saved yet.`;
   announce(message, true);
   const template = document.getElementById('grid-failure');
   const item = template.content.firstElementChild.cloneNode(true);
   item.id = `failed-${row.id}-${field}`;
-  item.querySelector('span').textContent = restored
-    ? message
-    : `${message} Couldn't reload the saved value.`;
+  item.querySelector('span').textContent = message;
   item
     .querySelector('[data-retry]')
     .addEventListener('click', () => sendEdit(row, field, value));
