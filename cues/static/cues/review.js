@@ -639,6 +639,68 @@ if (form) {
     // A reply is about its note, not a frame.
     showAt();
   };
+  const draftKey = `reeltime.review.${form.dataset.draft}`;
+  const draftError = (message) => {
+    document.getElementById('review-form-error').textContent = message;
+  };
+  const remember = () => {
+    try {
+      if (body.value.trim()) {
+        sessionStorage.setItem(
+          draftKey,
+          JSON.stringify({
+            text: body.value,
+            parent: parent.value,
+            timed: parent.value ? timed.checked : placed(),
+            range: placed() ? span() : null,
+          }),
+        );
+      } else {
+        sessionStorage.removeItem(draftKey);
+      }
+    } catch {
+      draftError(
+        'Draft storage is unavailable. Copy your comment before leaving.',
+      );
+    }
+  };
+  let saved;
+  try {
+    saved = JSON.parse(sessionStorage.getItem(draftKey) || 'null');
+  } catch {
+    draftError(
+      'Draft storage is unavailable. Copy your comment before leaving.',
+    );
+  }
+  if (saved && typeof saved.text === 'string') {
+    body.value = saved.text;
+    timed.checked = saved.timed;
+    if (saved.parent) {
+      const target = document.getElementById(`reply-${saved.parent}`);
+      if (target) {
+        replyTo(target.dataset.reply, target.dataset.replyName);
+      } else {
+        timed.checked = false;
+        draftError(
+          'The original comment is gone. Your draft is now a separate comment.',
+        );
+      }
+    } else if (
+      Array.isArray(saved.range) &&
+      saved.range.length === 2 &&
+      saved.range.every(Number.isSafeInteger)
+    ) {
+      pin(saved.range);
+    }
+  }
+  // Capture the final playhead position, even if it moved after typing.
+  window.addEventListener('pagehide', remember);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      remember();
+    }
+  });
+  body.addEventListener('input', remember);
   list.addEventListener('click', (event) => {
     const button = event.target.closest('[data-reply]');
     if (button) {
@@ -663,6 +725,7 @@ if (form) {
     }
     pin(null);
     replyTo();
+    remember();
   });
   // The note being replied to was deleted meanwhile.
   document.body.addEventListener('review:reply-gone', () => replyTo());

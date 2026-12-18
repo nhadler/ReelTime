@@ -6,6 +6,13 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Failed grid edits stay visible with Retry, Copy and Discard actions.
+- Review links keep unsent comments and replies per version in the current tab.
+- Import previews let you select all, none, new cues or updates and show
+  how many changes you've selected.
+
 ## [2.12.0] - 2026-12-17
 
 ### Changed

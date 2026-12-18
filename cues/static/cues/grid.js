@@ -630,7 +630,14 @@ function openDetails() {
  * @param {number} id
  */
 async function openCue(id) {
-  await Promise.allSettled(saving.values());
+  while (saving.size) {
+    await Promise.all(saving.values());
+  }
+  if (recovery.firstElementChild) {
+    recovery.querySelector('button').focus();
+    announce('Retry or discard unsaved changes before opening a cue.', true);
+    return;
+  }
   window.location.assign(config.detailUrl.replace('/0/', `/${id}/`));
 }
 
@@ -1963,9 +1970,10 @@ const saving = new Map();
 
 /** Edits typed but not yet saved, per cue id, oldest first. */
 const unsaved = new Map();
+const recovery = document.getElementById('grid-recovery');
 
 window.addEventListener('beforeunload', (event) => {
-  if (saving.size) {
+  if (saving.size || recovery.childElementCount) {
     event.preventDefault(); // the browser asks before leaving
   }
 });
@@ -1991,7 +1999,7 @@ async function send(url, init) {
   const body = await response
     .json()
     .catch(() => ({error: 'The server sent an unexpected reply.'}));
-  return {ok: response.ok, status: response.status, body};
+  return {ok: response.ok && !body.error, status: response.status, body};
 }
 
 /**
@@ -2104,6 +2112,7 @@ function updateRows(rows) {
  * @return {!Promise<void>}
  */
 function sendEdit(row, field, value) {
+  document.getElementById(`failed-${row.id}-${field}`)?.remove();
   const edit = {field, value};
   unsaved.set(row.id, [...(unsaved.get(row.id) ?? []), edit]);
   const run = (saving.get(row.id) ?? Promise.resolve()).then(() =>
@@ -2159,23 +2168,63 @@ async function saveOne(id, edit) {
     notifyChanged(body.header);
     return;
   }
-  // Errors carry the row as the server has it, so the cell shows the
-  // truth again. Without one the server wasn't reached: say what didn't
-  // save, so it can be typed again, and show the last saved values.
+  let restored = true;
   if (body.row) {
     updateRows([body.row]);
-    announce(body.error || `Couldn't save (${reply.status}).`, true);
-    return;
+  } else {
+    try {
+      await reload();
+    } catch {
+      restored = false;
+    }
   }
-  const what =
-    `${current.number} ${columnMeta[field]?.label ?? field} ` +
-    `(you typed “${shownValue(field, value)}”)`;
-  try {
-    await reload();
-    announce(`${body.error} ${what} is back to its saved value.`, true);
-  } catch {
-    announce(`${body.error} ${what} is not saved yet.`, true);
+  // A newer edit of this cell supersedes the failed one.
+  if (!unsaved.get(id)?.some((next) => next.field === field)) {
+    offerRecovery(
+      current,
+      edit,
+      body.error || `Couldn't save (${reply.status}).`,
+      restored,
+    );
   }
+}
+
+function offerRecovery(row, {field, value}, reason, restored) {
+  const text = shownValue(field, value);
+  const message = `${reason} ${row.number} ${columnMeta[field]?.label ?? field} (you typed “${text}”)`;
+  announce(message, true);
+  const template = document.getElementById('grid-failure');
+  const item = template.content.firstElementChild.cloneNode(true);
+  item.id = `failed-${row.id}-${field}`;
+  item.querySelector('span').textContent = restored
+    ? message
+    : `${message} Couldn't reload the saved value.`;
+  item
+    .querySelector('[data-retry]')
+    .addEventListener('click', () => sendEdit(row, field, value));
+  item
+    .querySelector('[data-copy-value]')
+    .addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        announce('Copied the unsaved value.');
+      } catch {
+        announce("The browser didn't allow copying.", true);
+      }
+    });
+  item.querySelector('[data-discard]').addEventListener('click', async () => {
+    if (!restored) {
+      try {
+        await reload();
+      } catch {
+        announce("Couldn't reload the saved value. Try again.", true);
+        return;
+      }
+    }
+    item.remove();
+    announce('Discarded the unsaved value.');
+  });
+  recovery.append(item);
 }
 
 /** How long one try at loading the rows may take, in milliseconds. */

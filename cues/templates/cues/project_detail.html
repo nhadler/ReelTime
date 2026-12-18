@@ -118,6 +118,15 @@
     </label>
   </div>
 
+  <div id="grid-recovery" aria-live="polite"></div>
+  <template id="grid-failure">
+    <div class="grid-failure">
+      <span></span>
+      <button class="button button--small" type="button" data-retry>Retry</button>
+      <button class="button button--quiet button--small" type="button" data-copy-value>Copy</button>
+      <button class="button button--quiet button--small" type="button" data-discard>Discard</button>
+    </div>
+  </template>
   <div class="grid-area">
     {# data-initials: what an empty thumbnail shows, as the project's does. #}
     <div class="cue-grid" id="cue-grid" aria-label="Cues" data-initials="{{ project.title|initials }}"></div>

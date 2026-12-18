@@ -54,6 +54,12 @@
     {% endif %}
 
     {% if rows %}
+      <div class="import-selection" role="group" aria-label="Select rows to import">
+        <button class="button button--quiet button--small" type="button" data-import-select="all">Select all</button>
+        <button class="button button--quiet button--small" type="button" data-import-select="none">Select none</button>
+        {% if counts.new %}<button class="button button--quiet button--small" type="button" data-import-select="new">New only</button>{% endif %}
+        {% if counts.update %}<button class="button button--quiet button--small" type="button" data-import-select="update">Updates only</button>{% endif %}
+      </div>
       <div class="table-scroll import__table-wrap">
         <table class="table import-table">
           <thead>
@@ -80,6 +86,7 @@
               <tr class="import-table__row import-table__row--{{ row.change.action }}">
                 <td>
                   <input type="checkbox" name="include" value="{{ row.index }}"
+                         data-action="{{ row.change.action }}"
                          aria-label="Import {{ row.change.row.number }}"
                          {% if row.included %}checked{% endif %}{% if row.change.action == "skip" %} disabled{% endif %}>
                 </td>
@@ -131,6 +138,7 @@
               hx-get="{% url 'cues:import_preview' project.pk %}"
               hx-target="#import-preview" hx-swap="innerHTML">Back</button>
       <button class="button button--quiet" type="button" data-dialog-close>Cancel</button>
+      <span class="import-selection" data-import-summary></span>
     </footer>
   </div>
 {% endif %}
