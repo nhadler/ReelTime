@@ -105,6 +105,7 @@
         </div>
         {% if can_comment %}
           <form class="review-form" id="review-form" method="post" action="{{ comments_url }}"
+                data-draft="{{ link.pk }}.{{ shown.version.pk }}.{{ member.pk|default:'guest' }}"
                 hx-post="{{ comments_url }}" hx-target="#review-list" hx-swap="innerHTML">
             {% csrf_token %}
             <input type="hidden" name="v" value="{{ shown.version.label }}">

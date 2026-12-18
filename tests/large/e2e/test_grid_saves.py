@@ -80,3 +80,35 @@ def test_a_save_without_a_network_says_it_wasnt_saved(
     page.context.set_offline(False)
     cue.refresh_from_db()
     assert cue.title != "Lost Signal"
+    recovery = page.locator("#grid-recovery")
+    expect(recovery).to_contain_text("Lost Signal")
+    page.keyboard.press("Control+Enter")
+    expect(recovery.get_by_text("Retry")).to_be_focused()
+    recovery.get_by_text("Retry").click()
+    expect(status).to_have_text("Saved 1m01.")
+    expect(recovery).to_be_empty()
+    cue.refresh_from_db()
+    assert cue.title == "Lost Signal"
+
+
+def test_discard_keeps_the_saved_title(
+    page: Any, app: str, sign_in_as: SignInAs, csp_violations: list[str]
+) -> None:
+    del csp_violations
+    cue = _open(page, app, sign_in_as)
+    page.route(f"**/api/cues/{cue.pk}/", lambda route: route.abort())
+    _type_title(page, cue, "Rejected")
+    recovery = page.locator("#grid-recovery")
+    expect(recovery).to_contain_text("Rejected")
+    page.evaluate(
+        "navigator.clipboard.writeText = async s => {window.copied = s}"
+    )
+    recovery.get_by_text("Copy").click()
+    expect(page.locator("#grid-status")).to_have_text(
+        "Copied the unsaved value."
+    )
+    assert page.evaluate("window.copied") == "Rejected"
+    recovery.get_by_text("Discard").click()
+    expect(recovery).to_be_empty()
+    cell = page.locator(f".ag-row[row-id='{cue.pk}'] [col-id=title]").first
+    expect(cell).to_have_text(cue.title)

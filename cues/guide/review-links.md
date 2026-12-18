@@ -90,6 +90,11 @@ Typing a comment pauses the video. The comment is about the frame on
 screen, shown as **At** with its timecode; untick **At** for a comment
 on the whole cue. Enter sends it.
 
+Switching versions keeps an unsent comment in this browser tab. Return
+to the same version to pick up the draft, including its frame, range or
+reply target. Sending the comment or clearing its text removes the draft.
+Close the tab and the draft is lost.
+
 Once you click into the comment box, the comment shows on the timeline
 as a handle each side of the frame on screen. For a comment about a
 stretch of the video,

@@ -1813,6 +1813,27 @@ body:has(.overview) > .page {
   color: var(--danger);
 }
 
+#grid-recovery {
+  max-height: 25vh;
+  overflow: auto;
+}
+
+.grid-failure,
+.import-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+}
+
+.grid-failure span {
+  flex: 1 1 16rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--danger);
+}
+
 .grid-area {
   display: flex;
   flex: 1;

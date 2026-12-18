@@ -277,6 +277,10 @@ def test_replies_and_an_editor_resolving_on_the_review_page(
     box = page.get_by_label("Comment", exact=True)
     expect(box).to_be_focused()
     box.fill("Thinned out in v2")
+    page.reload()
+    _ready(page)
+    expect(box).to_have_value("Thinned out in v2")
+    expect(page.locator("#review-replying")).to_contain_text("Replying to Dana")
     box.press("Enter")
     expect(listed.locator(".review-reply")).to_contain_text("Thinned out in v2")
     expect(page.locator("#review-replying")).to_be_hidden()
@@ -748,6 +752,34 @@ def _choose(page: Any, label: str) -> None:
     page.get_by_role("link", name=label).click()
     page.wait_for_url(f"**/?v={label}")
     _ready(page)
+
+
+def test_mobile_review_draft_across_versions(
+    page: Any, app: str, csp_violations: list[str]
+) -> None:
+    del csp_violations
+    page.set_viewport_size({"width": 390, "height": 844})
+    first, tc = _two_versions(page, app)
+    page.locator("#review-play").click()
+    _played_to(page, 0.1)
+    page.locator("#review-play").click()
+    page.locator("#review-seek").fill("24")
+    box = page.locator("#review-body")
+    box.fill("Bring the strings in here")
+    page.locator("#review-to").press("ArrowRight")
+    _choose(page, "v2")
+    expect(box).to_have_value("")
+    page.locator("#review-seek").fill("32")
+    _choose(page, "v1")
+    expect(box).to_have_value("Bring the strings in here")
+    expect(page.locator("#review-at")).to_have_text(f"{tc(24)} – {tc(25)}")
+    page.get_by_role("button", name="Send", exact=True).click()
+    expect(box).to_have_value("")
+    note = models.ReviewComment.objects.get()
+    assert (note.version_id, note.frame, note.end_frame) == (first.pk, 24, 25)
+    page.reload()
+    _ready(page)
+    expect(box).to_have_value("")
 
 
 def test_another_version_opens_at_the_same_timecode(

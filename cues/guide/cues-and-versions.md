@@ -17,6 +17,10 @@ match are kept until you change them.
 
 - Click a cell to edit it (or double-click, if you turned single-click
   editing off in App Settings). Enter or Tab saves.
+- If a save fails, the value you tried to save stays above the grid.
+  **Copy** keeps a copy on the clipboard. **Retry** sends it again;
+  **Discard** leaves the saved value in place. Retry or discard before
+  opening a cue. Leaving the page loses any remaining unsaved edits.
 - Click a notes cell, or press Enter on it, to write in the notes panel
   beside the grid. It saves as you type. Hover over a notes cell to read
   the whole note.
