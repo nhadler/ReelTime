@@ -70,6 +70,13 @@ just e2e      # browser tests with axe (first time: uv run playwright install ch
 just test-container   # the image, Compose and systemd (needs Docker)
 ```
 
+## Release
+
+Move `CHANGELOG.md`'s *Unreleased* notes under the new version, set the
+same version in `pyproject.toml`, run `uv lock`, and get that onto `main`.
+`.github/workflows/release.yml` runs CI, publishes the image, then creates
+the tag and the GitHub release. Don't push the tag yourself.
+
 ## Commits and pull requests
 
 - Keep commits focused. Use an imperative subject ("Show form errors
