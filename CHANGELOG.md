@@ -6,6 +6,17 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Cue grid**: **Review** in the toolbar and the right-click menu opens
+  a cue's review link in a box, with its File Link, Audio Link, password,
+  Last Day, Video Start and comments, all editable there.
+
+### Fixed
+
+- **Review links**: clicking Make a Review Link right after pasting a
+  File Link or Audio Link could show the section without it.
+
 ## [2.13.0] - 2026-12-17
 
 ### Added

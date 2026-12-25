@@ -259,6 +259,7 @@ def _saved(
         version: The version being shown, after a version field save:
             the version list is refreshed too (its label may change).
     """
+    in_dialog = "dialog" in request.POST
     response = render(
         request,
         "cues/details/saved.html",
@@ -269,10 +270,17 @@ def _saved(
             "versions": _versions(cue) if version else None,
             "selected": version,
             "can_edit": True,
+            "in_dialog": in_dialog,
         },
     )
     if not error:
-        response["HX-Trigger"] = json.dumps({"cues:changed": True})
+        # The grid behind the dialog fetches its rows again (grid.js).
+        response["HX-Trigger"] = json.dumps(
+            {
+                "cues:changed": True,
+                **({"cues:saved": True} if in_dialog else {}),
+            }
+        )
     return response
 
 
@@ -342,6 +350,29 @@ def version_field(
         [(form[field], "")],
         error=error,
         version=version,
+    )
+
+
+@require_GET
+def review_dialog(request: HttpRequest, cue_id: int) -> HttpResponse:
+    """The cue page's Review section for the current version, as a dialog.
+
+    The grid's Review opens it. Its fields save themselves, as they do on
+    the cue page.
+    """
+    if fragments.typed_in(request):
+        return fragments.to_cue(cue_id, "group-review")
+    cue = _cue(cue_id)
+    version = cue.current_version or next(iter(_versions(cue)), None)
+    return render(
+        request,
+        "cues/dialogs/review.html",
+        {
+            **review_views.panel_context(request, cue, version),
+            "version_form": _version_form(request, version)
+            if version
+            else None,
+        },
     )
 
 

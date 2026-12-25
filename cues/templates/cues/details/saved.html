@@ -8,8 +8,11 @@
 {% endfor %}
 {% if not error %}
   <input type="hidden" id="cue-updated-at" name="updated_at" value="{{ cue.updated_at.isoformat }}" hx-swap-oob="true">
-  <div class="cue-head__title" id="cue-heading" hx-swap-oob="true">{% include "cues/details/heading.html" %}</div>
-  {% if versions is not None %}
-    <div id="cue-versions" hx-swap-oob="true">{% include "cues/details/versions.html" %}</div>
+  {# The grid's Review dialog has neither of these. #}
+  {% if not in_dialog %}
+    <div class="cue-head__title" id="cue-heading" hx-swap-oob="true">{% include "cues/details/heading.html" %}</div>
+    {% if versions is not None %}
+      <div id="cue-versions" hx-swap-oob="true">{% include "cues/details/versions.html" %}</div>
+    {% endif %}
   {% endif %}
 {% endif %}

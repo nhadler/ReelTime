@@ -29,6 +29,10 @@ function firstField(root) {
   );
 }
 
+// How long a closed dialog whose fields save themselves is kept: closing
+// it saves the field being typed in, and a date waits a moment first.
+const SAVING_MS = 1500;
+
 const dialog = document.getElementById('app-dialog');
 
 if (dialog) {
@@ -67,7 +71,10 @@ if (dialog) {
   document.body.addEventListener('dialog:close', () => dialog.close());
   // Only typing counts: choices (radios, selects) are quick to redo.
   dialog.addEventListener('input', (event) => {
-    if (event.target.matches(TYPED)) {
+    if (
+      event.target.matches(TYPED) &&
+      !event.target.closest('[data-saves-itself]')
+    ) {
       dialog.dataset.typed = 'true';
     }
   });
@@ -87,7 +94,19 @@ if (dialog) {
       dialog.close();
     }
   });
-  dialog.addEventListener('close', () => dialog.replaceChildren());
+  dialog.addEventListener('close', () => {
+    const shown = dialog.querySelector('[data-saves-itself]');
+    if (!shown) {
+      dialog.replaceChildren();
+      return;
+    }
+    // By then another dialog may have taken its place, or it's back.
+    setTimeout(() => {
+      if (!dialog.open) {
+        shown.remove();
+      }
+    }, SAVING_MS);
+  });
 }
 
 // A submit button with data-confirm asks first, as hx-confirm does for

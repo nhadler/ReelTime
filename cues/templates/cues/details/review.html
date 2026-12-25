@@ -50,9 +50,11 @@
     {% endif %}
     {% include "cues/details/review_status.html" %}
   {% elif can_edit %}
+    {# Waits for a link just pasted above to save, so the answer knows of it. #}
     <button class="button" type="button"
             hx-post="{% url 'cues:review_create' cue.pk %}"{% if selected %} hx-vals='{"version": "{{ selected.pk }}"}'{% endif %}
-            hx-target="#cue-review" hx-swap="outerHTML">Make a Review Link</button>
+            hx-target="#cue-review" hx-swap="outerHTML"
+            hx-sync="closest .details-fields:queue all">Make a Review Link</button>
   {% else %}
     <p class="muted">No review link.</p>
   {% endif %}

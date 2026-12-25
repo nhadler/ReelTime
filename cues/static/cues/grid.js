@@ -625,6 +625,25 @@ function openDetails() {
 }
 
 /**
+ * The toolbar's Review: its dialog for the ticked cue, else the focused
+ * one.
+ */
+function reviewPicked() {
+  const ticked = api.getSelectedRows();
+  if (ticked.length > 1) {
+    announce('Tick just one cue to review.', true);
+    return;
+  }
+  const row = ticked[0] ?? focusedRow();
+  if (!row) {
+    announce('Pick a cue in the grid first.', true);
+    return;
+  }
+  api.stopEditing();
+  openCueDialog(config.reviewUrl, row.id);
+}
+
+/**
  * Goes to a cue's details page once any edits still saving have landed,
  * so the page shows them and none is cut off by leaving.
  * @param {number} id
@@ -2816,6 +2835,11 @@ function cellMenu(params) {
       action: () => openCue(cueId),
       disabled: !cueId,
     },
+    {
+      label: 'Review…',
+      action: () => openCueDialog(config.reviewUrl, cueId),
+      disabled: !cueId,
+    },
     null,
     {label: 'Copy', shortcut: 'Ctrl+C', action: () => copyCells(false)},
     {label: 'Copy with Headers', action: () => copyCells(true)},
@@ -3134,6 +3158,8 @@ async function start() {
   document.addEventListener('click', (event) => {
     if (event.target.closest('#grid-details')) {
       openDetails();
+    } else if (event.target.closest('#grid-review')) {
+      reviewPicked();
     } else if (event.target.closest('#grid-log-written')) {
       const [cue] = api.getSelectedRows();
       if (cue) {
@@ -3176,6 +3202,8 @@ async function start() {
   );
   // Log Written or Schedule On saved: % Written may have moved.
   document.body.addEventListener('schedule:changed', () => reload());
+  // A field in the Review dialog saved itself: the row's version is new.
+  document.body.addEventListener('cues:saved', () => reload());
   // A dialog saved a cue or version: fetch the rows again.
   document.body.addEventListener('cues:reload', () => {
     reload();

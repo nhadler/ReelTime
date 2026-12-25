@@ -348,6 +348,11 @@ urlpatterns = [
     ),
     path("cues/<int:cue_id>/review/", review.panel, name="cue_review"),
     path(
+        "cues/<int:cue_id>/review/dialog/",
+        details.review_dialog,
+        name="review_dialog",
+    ),
+    path(
         "cues/<int:cue_id>/review-link/",
         review.link_settings,
         name="review_link",

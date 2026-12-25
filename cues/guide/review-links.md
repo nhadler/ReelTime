@@ -42,6 +42,11 @@ shows the current version first and offers the cue's other versions
 that have video, so the same link keeps working when you deliver a new
 version. **Copy Link** copies it; **Open** shows the page.
 
+From the cue grid it's quicker: **Review** in the toolbar opens all of
+this in a box, for the ticked cue or the one you last clicked. The
+right-click menu has it for any cue. It shows the cue's current version,
+and saves as you change it, like the cue's page.
+
 The link's settings are under it and save as you change them:
 
 - **Password**: asked once in each browser before the page shows. Send

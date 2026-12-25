@@ -167,6 +167,7 @@ def project_detail(request: HttpRequest, project_id: int) -> HttpResponse:
         "newVersionUrl": reverse("cues:new_version", args=[0]),
         "scheduleOnUrl": reverse("cues:schedule_on", args=[0]),
         "logWrittenUrl": reverse("cues:log_written", args=[0]),
+        "reviewUrl": reverse("cues:review_dialog", args=[0]),
         "detailUrl": reverse("cues:cue", args=[0]),
         "exportUrl": reverse("cues:export", args=[project.pk]),
         "toolUrl": reverse("cues:tool", args=[project.pk, "tool"]),

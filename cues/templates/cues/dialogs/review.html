@@ -1,0 +1,24 @@
+{# The cue page's Review section, opened from the grid: the current version's links, the review link and its settings. Every field saves itself, so there is only Close. Loaded into #app-dialog by htmx. #}
+<div class="review-dialog" data-saves-itself hx-vals='{"dialog": "1"}'>
+  <header class="dialog__head">
+    <h2 id="dialog-title">Review: {{ cue.number }}{% if cue.title %} {{ cue.title }}{% endif %}{% if selected %} <span class="chip">{{ selected.label }}</span>{% endif %}</h2>
+    <button class="dialog__close" type="button" data-dialog-close aria-label="Close">×</button>
+  </header>
+  <input type="hidden" id="cue-updated-at" name="updated_at" value="{{ cue.updated_at.isoformat }}">
+  <div class="details-fields">
+    <div class="cue-review">
+      {% if version_form %}
+        <div class="fields cue-review__file">
+          {% include "cues/details/field.html" with field=version_form.file_link %}
+          {% include "cues/details/field.html" with field=version_form.audio_link %}
+        </div>
+      {% else %}
+        <p class="muted">No versions yet. Add one to give it a video.</p>
+      {% endif %}
+      {% include "cues/details/review.html" %}
+    </div>
+  </div>
+  <footer class="form-actions">
+    <button class="button button--quiet" type="button" data-dialog-close>Close</button>
+  </footer>
+</div>
