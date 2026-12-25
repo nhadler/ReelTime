@@ -84,6 +84,7 @@ setup:
     npm ci
     uv run pre-commit install
 
+# The ignored one is explained in .github/workflows/ci.yml.
 # Audit locked dependencies for known vulnerabilities.
 audit:
-    uv export --frozen --no-hashes --no-emit-project --format requirements-txt | uv run pip-audit --strict -r /dev/stdin
+    uv export --frozen --no-hashes --no-emit-project --format requirements-txt | uv run pip-audit --strict -r /dev/stdin --ignore-vuln CVE-2026-137940

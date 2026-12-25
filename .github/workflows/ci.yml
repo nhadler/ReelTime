@@ -48,11 +48,15 @@ jobs:
           OIDC_CLIENT_SECRET: ci-only-not-a-real-client-secret
           DJANGO_SETTINGS_MODULE: reeltime.settings.prod
         run: uv run python manage.py check --deploy --fail-level WARNING
+      # CVE-2026-137940: only Pillow's ImageMath is affected, which nothing
+      # here uses. No fixed release yet; drop the ignore (here and in the
+      # justfile) once there is one.
       - name: pip-audit
         run: >-
           uv export --frozen --no-hashes --no-emit-project
           --format requirements-txt > requirements.txt &&
           uv run pip-audit --strict -r requirements.txt
+          --ignore-vuln CVE-2026-137940
       - name: pytest (small + medium) with coverage
         run: uv run pytest -m "not large" -n auto --cov --cov-report=term
       - name: 100% branch coverage floors (the same list as `just cov`)
