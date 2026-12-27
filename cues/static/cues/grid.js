@@ -1852,7 +1852,7 @@ async function deleteView(view) {
  */
 function viewMenu(view, anchor) {
   const box = anchor.getBoundingClientRect();
-  showMenu(box.left, box.top - 8, [
+  const items = [
     {label: 'Edit…', action: () => editViewDialog(view)},
     {label: 'Duplicate', action: () => duplicateView(view)},
     null,
@@ -1863,7 +1863,8 @@ function viewMenu(view, anchor) {
           disabled: !view.changed,
         }
       : {label: 'Delete', action: () => deleteView(view)},
-  ]);
+  ];
+  showMenu({clientX: box.left, clientY: box.top - 8}, items, view.name);
 }
 
 /**
@@ -2827,8 +2828,12 @@ function openCueDialog(url, cueId) {
  * @param {!Object} params AG Grid cell context menu event.
  */
 function cellMenu(params) {
-  const cueId = params.node?.data?.id;
-  showMenu(params.event.clientX, params.event.clientY, [
+  const cue = params.node?.data;
+  const cueId = cue?.id;
+  // A right-click has focused the cell already; a long press hasn't, and
+  // Copy takes the focused one.
+  api.setFocusedCell(params.rowIndex, params.column);
+  const items = [
     {
       label: 'Details',
       shortcut: 'Ctrl+Enter',
@@ -2864,7 +2869,12 @@ function cellMenu(params) {
       shortcut: 'Ctrl+E',
       action: openExport,
     },
-  ]);
+  ];
+  showMenu(
+    params.event,
+    items,
+    [cue?.number, cue?.title].filter(Boolean).join(' '),
+  );
 }
 
 /**
@@ -2886,7 +2896,7 @@ function headerMenu(event) {
     api.setColumnsPinned([colId], side);
     saveLayoutSoon();
   };
-  showMenu(event.clientX, event.clientY, [
+  showMenu(event, [
     {label: 'Pin Left', action: pin('left'), disabled: pinned === 'left'},
     {label: 'Pin Right', action: pin('right'), disabled: pinned === 'right'},
     {label: 'No Pin', action: pin(null), disabled: !pinned},

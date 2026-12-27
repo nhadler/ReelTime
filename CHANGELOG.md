@@ -6,6 +6,15 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Phones and tablets**: the cue page's list of cues ran off the left
+  edge. It now fits, and on a phone rises from the bottom.
+- **iPhone and iPad**: the menu from a long press on a cue opened in the
+  page's top corner. It now opens at your finger on an iPad and from the
+  bottom on an iPhone, named after its cue, and Copy takes the cell you
+  pressed.
+
 ## [2.14.0] - 2026-12-25
 
 ### Added

@@ -2617,6 +2617,12 @@ body:has(.overview) > .page {
   .cue-head__actions {
     grid-column: 1 / -1;
   }
+
+  /* The buttons start the line here, so the list opens rightwards. */
+  .switcher__panel {
+    right: auto;
+    left: 0;
+  }
 }
 
 /* Grid toolbar: search, Filter and View menus. */
@@ -2662,26 +2668,6 @@ input[type='search'].grid-search {
   width: min(30rem, calc(100vw - 2rem));
   max-height: min(70vh, var(--panel-room, 70vh));
   overflow: auto;
-}
-
-/* Phones: the grid's Filter and View rise from the bottom, as the More
-   menu does, rather than running off the right edge. */
-@media (width <= 40rem) {
-  .filter-panel,
-  .view-panel {
-    position: fixed;
-    top: auto;
-    right: var(--space);
-    bottom: var(--space);
-    left: var(--space);
-    width: auto;
-    min-width: 0;
-    max-height: 70vh;
-  }
-
-  .view-panel .segmented {
-    white-space: normal;
-  }
 }
 
 .filter-panel__footer {
@@ -3690,6 +3676,10 @@ form:not(:has([name='numbering'][value='custom']:checked)) .numbering-custom {
 .context-menu {
   position: fixed;
   z-index: 50;
+  /* Where it was opened (context-menu.js). */
+  top: var(--menu-top, 0);
+  left: var(--menu-left, 0);
+  outline: 0;
   min-width: 14rem;
   padding: var(--space-2);
   border: 1px solid var(--rule);
@@ -3704,10 +3694,70 @@ form:not(:has([name='numbering'][value='custom']:checked)) .numbering-custom {
   opacity: 0.5;
 }
 
+/* What it acts on: only the phone's sheet opens away from that. */
+.context-menu__title {
+  display: none;
+  overflow: hidden;
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  color: var(--slate);
+  font-size: var(--step--1);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .context-menu__rule {
   margin: var(--space-2) var(--space-2);
   border: 0;
   border-top: 1px solid var(--rule);
+}
+
+/* Phones: the wider menus, and the grid's right-click menu, rise from the
+   bottom as the project's More menu does, rather than run off an edge. */
+@media (width <= 40rem) {
+  .switcher__panel,
+  .filter-panel,
+  .view-panel,
+  .context-menu {
+    position: fixed;
+    top: auto;
+    right: var(--space);
+    bottom: var(--space);
+    left: var(--space);
+    width: auto;
+    min-width: 0;
+    max-height: 70vh;
+  }
+
+  .view-panel .segmented {
+    white-space: normal;
+  }
+
+  .context-menu {
+    overflow-y: auto;
+  }
+
+  .context-menu__title {
+    display: block;
+  }
+
+  /* A finger's height. */
+  .switcher__cue,
+  .context-menu .menu__item {
+    min-height: 2.75rem;
+  }
+
+  .context-menu .menu__item {
+    padding-block: 0.6rem;
+  }
+}
+
+/* No keyboard to press them on. */
+@media (width <= 40rem) and (pointer: coarse) {
+  .menu__item kbd {
+    display: none;
+  }
 }
 
 /* The active eye at each row's end. */

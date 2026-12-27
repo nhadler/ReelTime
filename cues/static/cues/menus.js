@@ -31,6 +31,12 @@ document.addEventListener('click', (event) => {
   }
 });
 
+// iOS sends no click for a tap on plain text or space, so a press outside
+// closes them as well.
+document.addEventListener('pointerdown', (event) => {
+  closeMenus(event.target.closest('details.menu'));
+});
+
 // Registered before the pages' own key handlers, so Escape closes a menu
 // without also doing what the page does on Escape.
 document.addEventListener('keydown', (event) => {
