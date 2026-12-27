@@ -103,8 +103,12 @@ def test_a_long_press_opens_the_cues_menu(
     axe("cue menu", within=".context-menu")
     # Copy takes the pressed cell.
     expect(cell).to_have_class(re.compile("ag-cell-focus"))
-    page.locator(".topbar").tap(position={"x": 200, "y": 5})
+    # A tap on empty space (in the top bar, clear of its links) closes it
+    # and does nothing else.
+    here = page.url
+    page.touchscreen.tap(160 if size is PHONE else 530, 30)
     expect(menu).to_be_hidden()
+    assert page.url == here
     cell.click(button="right")
     menu.get_by_role("menuitem", name="Details").tap()
     expect(page).to_have_url(f"{app}/cues/{cue.pk}/")

@@ -15,6 +15,11 @@ this project follows [Semantic Versioning](https://semver.org/).
   bottom on an iPhone, named after its cue, and Copy takes the cell you
   pressed.
 
+- **Phones and tablets**: checkboxes, buttons and the grid's small
+  controls are easier to tap, and tapping a field no longer makes an
+  iPhone zoom in.
+- **Dark theme**: the example text in empty fields is easier to read.
+
 ## [2.14.0] - 2026-12-25
 
 ### Added
