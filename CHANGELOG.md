@@ -6,6 +6,8 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.14.1] - 2026-12-27
+
 ### Fixed
 
 - **Phones and tablets**: the cue page's list of cues ran off the left
@@ -14,7 +16,6 @@ this project follows [Semantic Versioning](https://semver.org/).
   page's top corner. It now opens at your finger on an iPad and from the
   bottom on an iPhone, named after its cue, and Copy takes the cell you
   pressed.
-
 - **Phones and tablets**: checkboxes, buttons and the grid's small
   controls are easier to tap, and tapping a field no longer makes an
   iPhone zoom in.
@@ -750,7 +751,8 @@ The first public release.
   `ghcr.io/nhadler/reellife` with an SBOM and build provenance, Docker
   Compose, and a systemd + uv install.
 
-[Unreleased]: https://github.com/nhadler/reeltime/compare/v2.14.0...HEAD
+[Unreleased]: https://github.com/nhadler/reeltime/compare/v2.14.1...HEAD
+[2.14.1]: https://github.com/nhadler/reeltime/compare/v2.14.0...v2.14.1
 [2.14.0]: https://github.com/nhadler/reeltime/compare/v2.13.0...v2.14.0
 [2.13.0]: https://github.com/nhadler/reeltime/compare/v2.12.0...v2.13.0
 [2.12.0]: https://github.com/nhadler/reeltime/compare/v2.11.3...v2.12.0
