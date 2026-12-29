@@ -44,6 +44,9 @@ MAX_PAUSES = 50
 # Events one visit keeps, and the kinds there are.
 MAX_EVENTS = 200
 EVENT_KINDS = ("play", "pause", "seek", "end")
+# Skips this many seconds apart, or less, are one: dragging the scrubber
+# skips at every step.
+SAME_SKIP = 1
 # Shades on a strip: a stretch played once is the palest, seven times
 # or more the strongest.
 LEVELS = 7
@@ -109,6 +112,11 @@ def start(
         path=review.cue_path(version),
     )
     return view
+
+
+def open_for(view: models.ReviewView) -> int:
+    """Seconds since a visit started."""
+    return int((timezone.now() - view.started_at).total_seconds())
 
 
 def report(  # pylint: disable=too-many-arguments
@@ -184,8 +192,8 @@ def _report(  # pylint: disable=too-many-arguments
     if view is None:
         return False
     now = timezone.now()
-    open_for = int((now - view.started_at).total_seconds()) + _SLACK
-    view.played = max(view.played, min(max(played, 0), open_for))
+    longest = open_for(view) + _SLACK
+    view.played = max(view.played, min(max(played, 0), longest))
     rate = cue.project.rate
     last = timecode.max_frames(rate)
     if furthest is not None and 0 <= furthest <= last:
@@ -211,10 +219,9 @@ def _report(  # pylint: disable=too-many-arguments
     if touch:
         view.device = useragents.touched(view.device)
     top = min(last, end * rate.nominal)
-    room = MAX_EVENTS - len(view.events)
-    view.events = (
-        list(view.events) + _events(events, open_for, top)[: max(room, 0)]
-    )
+    view.events = _merged([*view.events, *_events(events, longest, top)])[
+        : max(MAX_EVENTS, len(view.events))
+    ]
     if left is not None and 0 <= left <= top:
         view.left = left
     view.last_seen_at = now
@@ -235,7 +242,7 @@ def _report(  # pylint: disable=too-many-arguments
 
 
 def _events(
-    raw: Sequence[Sequence[Any]], open_for: int, top: int
+    raw: Sequence[Sequence[Any]], longest: int, top: int
 ) -> list[list[Any]]:
     """The reported events that make sense, as [kind, t, frame, to]."""
     found: list[list[Any]] = []
@@ -248,7 +255,7 @@ def _events(
         ):
             continue
         when, frame, *rest = numbers
-        if not (0 <= when <= open_for and 0 <= frame <= top):
+        if not (0 <= when <= longest and 0 <= frame <= top):
             continue
         if event[0] == "seek":
             if not rest or not 0 <= rest[0] <= top:
@@ -256,6 +263,28 @@ def _events(
             found.append(["seek", when, frame, rest[0]])
         else:
             found.append([event[0], when, frame])
+    return found
+
+
+def _merged(events: Sequence[Sequence[Any]]) -> list[list[Any]]:
+    """Events with the steps of each drag of the scrubber made one skip.
+
+    From where the drag began to where it ended, at the time it began.
+    """
+    found: list[list[Any]] = []
+    latest = 0
+    for event in events:
+        kind, when = event[0], event[1]
+        if (
+            kind == "seek"
+            and found
+            and found[-1][0] == "seek"
+            and 0 <= when - latest <= SAME_SKIP
+        ):
+            found[-1][3] = event[3]
+        else:
+            found.append(list(event))
+        latest = when
     return found
 
 
@@ -492,7 +521,7 @@ def _visit(view: models.ReviewView, clock_: _Clock) -> Visit:
             for first, stop, times in _replays(counts)[:3]
         ),
         tuple(clock_.frame(frame) for frame in view.pauses[:5]),
-        tuple(_sentence(event, clock_) for event in view.events),
+        tuple(_sentence(event, clock_) for event in _merged(view.events)),
     )
 
 

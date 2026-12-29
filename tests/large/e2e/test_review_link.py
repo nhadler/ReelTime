@@ -505,9 +505,10 @@ def test_watching_is_recorded(
     play.click()
     _played_to(page, 1.5)
     page.get_by_role("button", name="Pause", exact=True).click()
+    expect(play).to_be_visible()  # paused
     page.evaluate("document.querySelector('video').currentTime = 0")
     play.click()
-    _played_to(page, 0.6)
+    _played_to(page, 0.8)
     page.goto(f"{app}/auth/login/")
     for _ in range(50):
         visit.refresh_from_db()
@@ -521,10 +522,74 @@ def test_watching_is_recorded(
     assert visit.length == 3
     assert len(visit.pauses) == 1 and visit.pauses[0] >= 12
     # In order: played from the start, paused, played from the start
-    # again (moving it while paused isn't a skip); it stopped near 0.6 s.
+    # again (moving it while paused isn't a skip); it stopped near 0.8 s.
     assert [event[0] for event in visit.events][:3] == ["play", "pause", "play"]
     assert visit.events[0][2] == 0 and visit.events[1][2] >= 12
-    assert visit.left is not None and 0 < visit.left < 24
+    assert visit.left is not None and 0 < visit.left < 30
+
+
+def _reported(page: Any, app: str) -> models.ReviewView:
+    """Leaves the review page; returns the visit once its report is in."""
+    before = models.ReviewView.objects.get().last_seen_at
+    page.goto(f"{app}/auth/login/")
+    for _ in range(50):
+        visit = models.ReviewView.objects.get()
+        if visit.last_seen_at > before:
+            break
+        page.wait_for_timeout(100)
+    return visit
+
+
+def test_dragging_the_scrubber_is_not_watching(
+    page: Any, app: str, csp_violations: list[str]
+) -> None:
+    del csp_violations
+    link = review.create(_cue_with_video(), None)
+    _dropbox(page)
+    _watch(page, f"{app}/review/{link.token}/")
+    expect(page.locator("#review-seek")).not_to_have_attribute("max", "0")
+    page.get_by_role("button", name="Play", exact=True).click()
+    _played_to(page, 0.2)
+    # Back and forth over the second second while it plays, for 2 s.
+    box = page.locator("#review-seek").bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    for step in range(40):
+        page.mouse.move(x + step % 10 * 3, y)
+        page.wait_for_timeout(50)
+    page.mouse.up()
+    visit = _reported(page, app)
+    assert max(visit.seconds, default=0) <= 1
+    assert [event[0] for event in visit.events].count("seek") == 1
+
+
+def test_play_time_is_kept_over_a_reload(
+    page: Any, app: str, csp_violations: list[str]
+) -> None:
+    del csp_violations
+    link = review.create(_cue_with_video(), None)
+    _dropbox(page)
+    _watch(page, f"{app}/review/{link.token}/")
+    play = page.get_by_role("button", name="Play", exact=True)
+    # Waiting before pressing Play isn't watching; the three seconds are.
+    page.wait_for_timeout(4000)
+    play.click()
+    _played_to(page, 2.9)
+    visit = _reported(page, app)
+    assert 2 <= visit.played <= 4
+    assert visit.seconds == [1, 1, 1]
+    # The same visit again: its time adds up and its clock runs on.
+    first = visit.played
+    page.goto(f"{app}/review/{link.token}/")
+    _ready(page)
+    play.click()
+    _played_to(page, 2.9)
+    visit = _reported(page, app)
+    assert first + 2 <= visit.played <= first + 4
+    assert visit.seconds == [2, 2, 2]
+    times = [event[1] for event in visit.events]
+    assert times == sorted(times)
 
 
 def _at_frame_five(page: Any, app: str) -> Callable[[int], str]:

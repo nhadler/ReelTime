@@ -237,6 +237,9 @@ def page(request: HttpRequest, token: str) -> HttpResponse:
         if visit is not None:
             context["player"] |= {
                 "visit": visit.key,
+                # What the visit has so far: a reload carries it on.
+                "played": visit.played,
+                "openFor": review_views.open_for(visit),
                 "watchingUrl": reverse(
                     "cues:review_watching", args=[link.token]
                 ),

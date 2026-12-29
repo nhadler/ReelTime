@@ -162,6 +162,29 @@ def test_the_service_takes_events_without_a_length(
     assert models.ReviewView.objects.get().events == [["seek", 0, 0, 300_000]]
 
 
+def test_a_drag_of_the_scrubber_is_one_skip(
+    cue: models.Cue, link: models.ReviewLink
+) -> None:
+    view = _send(
+        link,
+        events="play:1:0,seek:4:72:80,seek:4:72:96,seek:5:96:120,"
+        "seek:6:120:48,seek:9:120:24,pause:10:48",
+    )
+    # Its steps are a second apart or less; the skip at 9 is another.
+    merged = [
+        ["play", 1, 0],
+        ["seek", 4, 72, 48],
+        ["seek", 9, 120, 24],
+        ["pause", 10, 48],
+    ]
+    assert view.events == merged
+    # Visits saved before this are listed the same way.
+    view.events = [["seek", 4, 72, 80], ["seek", 4, 72, 96]]
+    view.save()
+    (listed,) = review_views.visits(link, cue.versions.get())
+    assert listed.events == ("Skipped from 1:00:13:00 to 1:00:14:00, 0:04 in",)
+
+
 # What the cue page shows.
 
 

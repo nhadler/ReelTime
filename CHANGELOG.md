@@ -6,6 +6,14 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Review views**: dragging the scrubber no longer counts as watching
+  the same moment over and over, and is listed as one skip, in visits
+  already recorded too.
+- **Review views**: Watched no longer includes time spent paused, or
+  leaves out what played before a page was reloaded.
+
 ## [2.14.1] - 2026-12-27
 
 ### Fixed

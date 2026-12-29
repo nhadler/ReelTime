@@ -150,6 +150,19 @@ def test_the_page_reports_what_was_watched(
     )
 
 
+def test_a_reload_starts_from_what_the_visit_has(
+    link: models.ReviewLink,
+) -> None:
+    client = guest("Dana")
+    with freezegun.freeze_time("2026-11-13 18:00:00") as clock:
+        player = client.get(page_url(link)).context["player"]
+        assert (player["played"], player["openFor"]) == (0, 0)
+        clock.tick(datetime.timedelta(seconds=90))
+        client.post(_watching(link), {"visit": player["visit"], "played": "75"})
+        player = client.get(page_url(link)).context["player"]
+        assert (player["played"], player["openFor"]) == (75, 90)
+
+
 def test_the_page_reports_which_seconds_played_and_where_it_paused(
     role_client: Callable[[Role], Client],
     cue: models.Cue,

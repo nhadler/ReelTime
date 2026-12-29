@@ -863,23 +863,31 @@ if (config.visit) {
   const token = JSON.parse(document.body.getAttribute('hx-headers') || '{}')[
     'X-CSRFToken'
   ];
-  let played = 0;
+  // A reload carries on the same visit, so its time and clock do too.
+  let played = config.played;
   let furthest = null;
   let last = performance.now();
+  // Whether anything was playing at the last look.
+  let running = false;
   // Since the last report: each second the video played into, and the
   // frames it was paused at.
   let seconds = [];
   let pauses = [];
-  // The second playing now, so it counts once however many updates.
+  // Where the video had played to at the last update, null after a jump.
+  let from = null;
+  // The second playing now, how much of it has played without a jump,
+  // and whether it has counted.
   let second = null;
+  let heard = 0;
+  let counted = false;
   // Where it was last seen playing. A pause is reported once the video
   // has stopped, by when a click on a comment has already moved it, so
   // this, at most a quarter of a second out, is where it stopped.
   let playingAt = null;
   // What happened since the last report: "kind:t:frame" or, for a
-  // skip, "seek:t:frame:to"; t is seconds since the page opened.
+  // skip, "seek:t:frame:to"; t is seconds since the visit started.
   let events = [];
-  const opened = performance.now();
+  const opened = performance.now() - config.openFor * 1000;
   /**
    * Notes something that happened at a frame of the video.
    * @param {string} kind
@@ -896,14 +904,42 @@ if (config.visit) {
   };
   // What the last report said, so one with nothing new isn't sent.
   let lastSent = '';
-  /** Adds the time since the last look, if anything was playing. */
+  /**
+   * Adds the time since the last look, if something was playing then:
+   * by a play or pause event the player has already changed.
+   */
   const count = () => {
     const now = performance.now();
     const sound = document.getElementById('review-audio-source');
-    if (!video.paused || (sound && !sound.paused)) {
+    if (running) {
       played += (now - last) / 1000;
     }
+    running = !video.paused || Boolean(sound && !sound.paused);
     last = now;
+  };
+  /**
+   * Counts the seconds the video has played through since the last
+   * update. One counts once at least half of it has played without a
+   * jump, so dragging the scrubber over it doesn't.
+   */
+  const follow = () => {
+    const now = video.currentTime;
+    while (from !== null && from < now) {
+      const at = Math.floor(from);
+      if (at !== second) {
+        second = at;
+        heard = 0;
+        counted = false;
+      }
+      const to = Math.min(at + 1, now);
+      heard += to - from;
+      if (heard >= 0.5 && !counted) {
+        seconds.push(at);
+        counted = true;
+      }
+      from = to;
+    }
+    from = now;
   };
   const report = () => {
     count();
@@ -968,22 +1004,30 @@ if (config.visit) {
       return;
     }
     playingAt = position();
-    const now = Math.floor(video.currentTime);
-    if (now !== second) {
-      seconds.push(now);
-      second = now;
-    }
+    follow();
   });
-  // A jump starts a new pass: the second landed on counts again. One
+  // A jump starts a new pass: the second landed on can count again. One
   // made while playing is a skip, from where it was to where it went.
   video.addEventListener('seeking', () => {
+    from = null;
     second = null;
     if (!video.paused && playingAt !== null) {
       noted('seek', playingAt, position());
     }
   });
-  video.addEventListener('play', () => noted('play', position()));
+  video.addEventListener('play', () => {
+    if (!video.seeking) {
+      from = video.currentTime;
+    }
+    noted('play', position());
+  });
+  video.addEventListener('seeked', () => {
+    from = video.currentTime;
+  });
   video.addEventListener('pause', () => {
+    if (!video.seeking) {
+      follow();
+    }
     if (!video.ended && playingAt !== null) {
       pauses.push(playingAt);
       noted('pause', playingAt);
