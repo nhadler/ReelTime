@@ -6,6 +6,8 @@ this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.14.2] - 2026-12-28
+
 ### Fixed
 
 - **Review views**: dragging the scrubber no longer counts as watching
@@ -759,7 +761,8 @@ The first public release.
   `ghcr.io/nhadler/reellife` with an SBOM and build provenance, Docker
   Compose, and a systemd + uv install.
 
-[Unreleased]: https://github.com/nhadler/reeltime/compare/v2.14.1...HEAD
+[Unreleased]: https://github.com/nhadler/reeltime/compare/v2.14.2...HEAD
+[2.14.2]: https://github.com/nhadler/reeltime/compare/v2.14.1...v2.14.2
 [2.14.1]: https://github.com/nhadler/reeltime/compare/v2.14.0...v2.14.1
 [2.14.0]: https://github.com/nhadler/reeltime/compare/v2.13.0...v2.14.0
 [2.13.0]: https://github.com/nhadler/reeltime/compare/v2.12.0...v2.13.0
